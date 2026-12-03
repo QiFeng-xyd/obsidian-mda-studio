@@ -1,0 +1,374 @@
+/* MDA_DOC_CSS_BEGIN */
+/* markdown-academic 渲染样式（与 Studio 的 mda.css 同源；导出/打印时只取这一段） */
+.mdadocument { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC", SimSun, serif;
+  line-height: 1.78; color: var(--text-normal, #1c2430); font-size: 16.5px; }
+.mdadocument > :first-child { margin-top: 0; }
+.mdadocument h1, .mdadocument h2, .mdadocument h3, .mdadocument h4 { font-family: inherit; line-height: 1.3; font-weight: 700; margin: 1.8em 0 .6em; }
+.mdadocument h1 { font-size: 1.85em; letter-spacing: .01em; }
+.mdadocument h2 { font-size: 1.42em; border-bottom: 1px solid rgba(0,0,0,.08); padding-bottom: .25em; }
+.mdadocument h3 { font-size: 1.2em; }
+.mdadocument h4 { font-size: 1.05em; }
+.mdadocument p { margin: .85em 0; text-align: justify; hyphens: auto; }
+.mdadocument a { color: var(--link-color, #1a6fbf); text-decoration: none; }
+.mdadocument a:hover { text-decoration: underline; }
+.mdadocument blockquote { margin: 1.2em 0; padding: .2em 1.1em; border-left: 3px solid rgba(139,35,50,.35); color: var(--text-muted, #4a5568); background: rgba(139,35,50,.03); }
+.mdadocument code { font-family: var(--font-monospace, "JetBrains Mono", Consolas, monospace); font-size: .88em; background: rgba(0,0,0,.05); padding: .12em .35em; border-radius: 3px; }
+.mdadocument pre { background: var(--background-secondary, #f7f8fa); border: 1px solid rgba(0,0,0,.07); border-radius: 6px; padding: 1em 1.1em; overflow-x: auto; line-height: 1.55; }
+.mdadocument pre code { background: none; padding: 0; font-size: .86em; }
+.mdadocument hr { border: none; border-top: 1px solid rgba(0,0,0,.12); margin: 2.2em 0; }
+.mdadocument img { max-width: 100%; height: auto; }
+
+.mdasection-number { color: #8b2332; margin-right: .45em; font-variant-numeric: tabular-nums; }
+.mdaequation { display: flex; align-items: center; justify-content: space-between; gap: 1em; margin: 1.4em 0; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+.mdadocument .math.display, .mdadocument .katex-display { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+.mdaequation > .math.display, .mdaequation > .mdamath-display { flex: 1; text-align: center; }
+.mdaequation-number { color: #6b7280; font-variant-numeric: tabular-nums; }
+.mdatheorem-like { margin: 1.4em 0; padding: .85em 1.1em; background: rgba(43,108,176,.045); border-left: 3px solid rgba(43,108,176,.5); border-radius: 4px; }
+.mdaproof { margin: 1.2em 0; padding: .2em 1.1em; border-left: 3px solid rgba(0,0,0,.12); color: #374151; }
+.mdaproof .mdaqed { color: #6b7280; }
+.mdafigure { margin: 2em 0; text-align: center; }
+.mdafigure img { max-width: 100%; }
+.mdafigure figcaption, .mdafigure .mdacaption { margin-top: .6em; color: #4b5563; font-size: .94em; }
+.mdatable { border-collapse: collapse; margin: 1.4em auto; font-size: .95em; }
+.mdatable th, .mdatable td { border: 1px solid rgba(0,0,0,.12); padding: .45em .9em; }
+.mdatable th { background: rgba(0,0,0,.035); font-weight: 600; }
+.mdatable-caption { caption-side: top; color: #4b5563; font-size: .94em; margin-bottom: .5em; }
+.mdatoc { background: rgba(0,0,0,.025); padding: 1em 1.4em; margin: 1.8em 0; border-radius: 6px; }
+.mdatoc ul { list-style: none; padding-left: 1.2em; margin: .3em 0; }
+.mdatoc > ul { padding-left: 0; }
+.mdadocument .mdatoc h2 { font-size: .82em; text-transform: uppercase; letter-spacing: .2em; color: #6b7280; border: none; margin: 0 0 .6em; padding: 0; font-weight: 700; }
+.mdadocument .mdatoc ul ul { margin: .1em 0; }
+.mdatoc a { color: inherit; }
+.mdaref { color: var(--link-color, #1a6fbf); }
+.mdacitation { font-size: .97em; }
+.mdacitation a { color: var(--link-color, #1a6fbf); }
+.mdacitation a.mda-cite-missing { color: #c0392b; }
+.mdabibliography { margin-top: 3em; border-top: 1px solid rgba(0,0,0,.12); padding-top: 1em; font-size: .93em; }
+.mdabibliography h2 { border: none; font-size: 1.15em; }
+.mdabibliography ol { padding-left: 1.8em; }
+.mdabibliography li { margin: .35em 0; }
+.mdafootnotes { font-size: .88em; color: #4b5563; margin-top: 2.5em; border-top: 1px solid rgba(0,0,0,.08); }
+.mdafootnotes hr { display: none; }
+.mdafootnote-ref { font-size: .75em; }
+.mdaenv-header { font-weight: 700; color: #8b2332; }
+.mdaenv-content { margin-top: .4em; }
+.mdaabstract { font-size: .95em; }
+.mdacallout { background: rgba(240,180,40,.09); border-left: 3px solid rgba(200,140,0,.5); padding: .8em 1.1em; margin: 1.4em 0; border-radius: 4px; }
+
+.qed { color: #6b7280; }
+.math-display { overflow-x: auto; overflow-y: hidden; padding: .2em 0; }
+.katex-display { margin: .6em 0 !important; }
+.math-error { color: #b91c1c; background: rgba(185,28,28,.07); padding: 0 .25em; border-radius: 3px; }
+
+@media print {
+  .mdadocument { font-size: 11.5pt; line-height: 1.65; max-width: none; }
+  .mdadocument h2, .mdadocument h3 { break-after: avoid; }
+  .mdadocument pre, .mdadocument .mdatable, .mdadocument .mdatheorem-like, .mdadocument .mdafigure { break-inside: avoid; }
+  a { color: #000 !important; text-decoration: none; }
+}
+/* MDA_DOC_CSS_END */
+
+/* ---------------- 插件界面 ---------------- */
+
+.mda-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.mda-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+  flex: 0 0 auto;
+}
+.mda-spacer { flex: 1 1 auto; }
+.mda-btn {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  box-shadow: none;
+  height: auto;
+  line-height: 1.6;
+}
+.mda-btn:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+.mda-btn.is-active { background: var(--background-modifier-active-hover); color: var(--text-accent); border-color: var(--background-modifier-border); }
+
+.mda-body { display: flex; flex: 1 1 auto; min-height: 0; }
+
+.mda-outline {
+  flex: 0 0 190px;
+  overflow-y: auto;
+  padding: 6px 4px;
+  border-right: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary-alt);
+  font-size: 12px;
+}
+.mda-outline-item {
+  padding: 2px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mda-outline-item:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+.mda-outline-item.lvl-1 { color: var(--text-normal); font-weight: 600; }
+.mda-outline-item.lvl-2 { padding-left: 14px; }
+.mda-outline-item.lvl-3 { padding-left: 24px; }
+.mda-outline-item.lvl-4, .mda-outline-item.lvl-5, .mda-outline-item.lvl-6 { padding-left: 34px; }
+.mda-outline-sep { margin: 10px 6px 4px; color: var(--text-faint); font-size: 11px; }
+
+/* 标签分组：章节 / 公式 / 定理 … 一组一类 */
+.mda-label-section { margin-top: 2px; }
+.mda-outline-group { margin-bottom: 2px; }
+.mda-outline-group-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.mda-outline-group-head:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+.mda-caret { flex: 0 0 10px; color: var(--text-faint); font-size: 10px; }
+.mda-group-name { flex: 1 1 auto; }
+.mda-group-count { flex: 0 0 auto; color: var(--text-faint); font-weight: 400; font-variant-numeric: tabular-nums; }
+
+.mda-label-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px 2px 18px;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+.mda-label-row:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+.mda-label-num {
+  flex: 0 0 auto;
+  color: var(--text-accent);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.mda-label-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mda-label-row.is-empty .mda-label-name { color: var(--text-warning); font-style: italic; }
+.mda-label-add {
+  flex: 0 0 auto;
+  opacity: 0;
+  padding: 0 4px;
+  border-radius: 3px;
+  color: var(--text-accent);
+  font-family: var(--font-monospace);
+  transition: opacity 0.1s ease;
+}
+.mda-label-row:hover .mda-label-add { opacity: 1; }
+.mda-label-add:hover { background: var(--background-modifier-active-hover); }
+
+/* 大纲里的行内公式按正文大小显示，不要撑高行 */
+.mda-outline-math .katex { font-size: 1em; }
+.mda-outline-item .katex { font-size: 1em; }
+.mda-hint { color: var(--text-faint); padding: 6px; }
+
+.mda-workspace { display: flex; flex: 1 1 auto; min-width: 0; }
+.mda-pane { min-width: 0; display: flex; flex-direction: column; }
+.mda-editor-pane { flex: 0 0 50%; }
+.mda-preview-pane { flex: 1 1 auto; overflow-y: auto; padding: 0; }
+.mda-editor-host { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.mda-editor-host .cm-editor { height: 100%; }
+.mda-preview-pane .mdadocument { padding: 24px 28px 8vh; max-width: 100%; }
+
+/* 点击引用后的定位高亮 */
+.mda-target-flash {
+  box-shadow: 0 0 0 2px var(--interactive-accent);
+  border-radius: 4px;
+  transition: box-shadow 0.2s ease;
+}
+
+/* 悬浮 @thm:x 时的浮层（与 Studio 的显示一致） */
+.mda-ref-tip {
+  position: fixed;
+  z-index: var(--layer-popover, 1000);
+  display: none;
+  max-width: min(600px, 62vw);
+  max-height: 48vh;
+  overflow: auto;
+  border-radius: 8px;
+  border: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+  box-shadow: var(--shadow-l, 0 8px 24px rgba(0, 0, 0, 0.18));
+  pointer-events: none;
+}
+.mda-ref-tip.show { display: block; }
+.mda-ref-tip .mdadocument { padding: 12px 16px; font-size: 14px; line-height: 1.7; }
+.mda-ref-tip .mdatheorem-like,
+.mda-ref-tip .mdaequation,
+.mda-ref-tip .mdafigure { margin: 0; background: transparent; border-left: none; padding: 0; }
+.mda-ref-tip .mdaequation { justify-content: flex-start; }
+
+.mda-splitter {
+  flex: 0 0 5px;
+  cursor: col-resize;
+  background: var(--background-modifier-border);
+  position: relative;
+  transition: background 0.1s ease;
+}
+.mda-splitter:hover { background: var(--interactive-accent); }
+.mda-splitter { touch-action: none; }
+.mda-workspace:has(.is-dragging), .mda-workspace:has(.is-dragging) * { cursor: col-resize !important; user-select: none !important; }
+.mda-print-frame { position: fixed; right: 0; bottom: 0; width: 1px; height: 1px; border: 0; }
+.mda-conflict {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+}
+.mda-conflict p { margin: 0 0 6px; }
+.mda-conflict .mda-modal-buttons { flex-wrap: wrap; }
+.mda-dialog {
+  width: min(30em, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 20px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  color: var(--text-normal);
+  background: var(--background-primary);
+}
+.mda-dialog::backdrop { background: rgb(0 0 0 / 45%); }
+.mda-dialog h2 { margin: 0; }
+.mda-dialog input { margin-inline-start: 8px; }
+.mda-draft-status[hidden] { display: none; }
+.mda-draft-status .mda-draft-status-button { all: unset; cursor: pointer; }
+.mda-draft-status .mda-draft-status-button:focus-visible { outline: 1px solid var(--interactive-accent); }
+
+.mda-outline.is-collapsed { display: none; }
+
+.mda-workspace.mode-editor .mda-preview-pane { display: none; }
+.mda-workspace.mode-editor .mda-splitter { display: none; }
+.mda-workspace.mode-editor .mda-editor-pane { flex: 1 1 auto; }
+.mda-workspace.mode-preview .mda-editor-pane { display: none; }
+.mda-workspace.mode-preview .mda-splitter { display: none; }
+
+.mda-statusbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 3px 10px;
+  border-top: 1px solid var(--background-modifier-border);
+  background: var(--background-secondary);
+  font-size: 11px;
+  color: var(--text-faint);
+  flex: 0 0 auto;
+}
+.mda-status-item { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mda-status-item.mda-error { color: var(--text-error); }
+.mda-status-item.mda-warn { color: var(--text-warning); }
+
+.mda-render-error { padding: 16px; color: var(--text-error); }
+.mda-render-error pre { white-space: pre-wrap; font-size: 12px; }
+
+/* 编辑器里的 mda 标记着色 */
+.cm-content .mda-label { color: var(--text-accent); }
+.cm-content .mda-ref { color: var(--text-success); font-weight: 600; }
+.cm-content .mda-cite { color: var(--text-warning); }
+.cm-content .mda-math { color: var(--text-accent); }
+.cm-content .mda-footnote { color: var(--text-muted); }
+.cm-content .mda-fence { color: var(--color-purple, #8b2332); font-weight: 600; }
+.cm-content .mda-frontmatter { color: var(--text-faint); }
+
+/* 弹窗 */
+.mda-input {
+  width: 100%;
+  margin: 6px 0;
+}
+.mda-book-meta { display: flex; gap: 8px; }
+.mda-book-meta .mda-input { margin: 0 0 8px; }
+.mda-book-date { flex: 0 0 42%; }
+.mda-book-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+  max-height: 46vh;
+  overflow-y: auto;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+}
+.mda-book-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+.mda-book-item:last-child { border-bottom: none; }
+.mda-book-idx { width: 20px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+.mda-book-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mda-book-ord { display: flex; gap: 2px; }
+.mda-book-ord button { padding: 0 6px; height: 22px; }
+.mda-book-count { color: var(--text-muted); font-size: 12px; }
+.mda-book-tools { display: flex; gap: 8px; margin: 6px 0; }
+.mda-book-error { margin-top: 12px; padding: 10px; border-radius: 6px; background: var(--background-secondary); }
+.mda-book-error pre { white-space: pre-wrap; font-size: 11px; max-height: 30vh; overflow: auto; }
+.mda-modal-buttons { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+.mda-latex-error { white-space: pre-wrap; font-size: 11px; max-height: 46vh; overflow: auto; }
+
+/* 补全弹窗：覆盖 CM6 自带的浅/深色默认值，跟随 Obsidian 主题 */
+.mda-root .cm-tooltip {
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  box-shadow: var(--shadow-s, 0 4px 12px rgba(0, 0, 0, 0.15));
+  color: var(--text-normal);
+}
+.mda-root .cm-tooltip-autocomplete > ul {
+  font-family: var(--font-interface);
+  font-size: 12px;
+  max-height: 260px;
+}
+.mda-root .cm-tooltip-autocomplete > ul > li {
+  padding: 3px 8px;
+  line-height: 1.7;
+}
+.mda-root .cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+.mda-root .cm-completionLabel { color: var(--text-normal); }
+.mda-root .cm-completionDetail {
+  margin-left: 8px;
+  color: var(--text-faint);
+  font-style: normal;
+  font-size: 11px;
+}
+.mda-root .cm-completionMatchedText {
+  color: var(--text-accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+/* KaTeX 兜底：即便 katex.min.css 注入失败，也不能让 MathML 那份显示出来
+ * （Obsidian 只带 MathJax，asar 里没有这条规则，公式会重复两遍）。
+ * 不写 display:none 是为了保留 MathML 的无障碍朗读。 */
+.katex-mathml {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(1px, 1px, 1px, 1px);
+  border: 0;
+  padding: 0;
+}
+.mda-root .katex-html { white-space: nowrap; }
+.mda-root .katex { font-size: 1.1em; }

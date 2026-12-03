@@ -1,0 +1,20 @@
++++
+title = "快速上手"
+authors = ["MDA Studio"]
++++
+
+# 一个公式 {#sec:formula}
+
+行内公式 $a^2+b^2=c^2$。下面是带编号的公式：
+
+$$e^{i\pi}+1=0$$ {#eq:euler}
+
+::: theorem {#thm:example}
+这是一个带编号的定理。见 @eq:euler。
+:::
+
+回到 @sec:formula，或查看 @thm:example。
+
+::: Lem {#Lem:case}
+标签的大小写可以不同。见 @lem:case。
+:::

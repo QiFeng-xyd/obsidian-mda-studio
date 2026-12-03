@@ -1,0 +1,36 @@
+name: Draft release
+
+on:
+  push:
+    tags: ['*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Check release tag
+        run: node -e 'if (require("./manifest.json").version !== process.env.GITHUB_REF_NAME) throw new Error("Tag must match manifest version exactly, without v")'
+      - run: npm ci
+      - run: npm test
+      - uses: actions/attest@v4
+        with:
+          subject-path: |
+            dist/main.js
+            dist/manifest.json
+            dist/styles.css
+      - name: Create draft with the three install files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "$GITHUB_REF_NAME" --generate-notes dist/main.js dist/manifest.json dist/styles.css

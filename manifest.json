@@ -1,0 +1,9 @@
+{
+  "id": "mda-studio",
+  "name": "Markdown Academic Studio",
+  "version": "0.3.0",
+  "minAppVersion": "1.15.1",
+  "description": "Edit and preview Markdown Academic (.mda) notes with numbered equations, theorem blocks, cross-references, and bibliography support.",
+  "author": "MarkdownAcademic",
+  "isDesktopOnly": true
+}

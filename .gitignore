@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.obsidian/
+*.log
+*.code-workspace
+.DS_Store
+Thumbs.db
