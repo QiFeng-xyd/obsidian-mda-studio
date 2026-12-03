@@ -178,6 +178,14 @@ function decorateCitations(root, opts) {
   }
 }
 
+function parseHtmlFragment(html, doc) {
+  const Parser = doc.defaultView?.DOMParser || DOMParser
+  const parsed = new Parser().parseFromString(html, 'text/html')
+  const frag = doc.createDocumentFragment()
+  while (parsed.body.firstChild) frag.append(doc.adoptNode(parsed.body.firstChild))
+  return frag
+}
+
 /** 用 KaTeX 渲染 `.math.inline` / `.math.display` 里的 `\(…\)` `\[…\]`。 */
 function renderMath(root) {
   root.querySelectorAll('.math').forEach((el) => {
@@ -193,7 +201,7 @@ function renderMath(root) {
         trust: false,
         errorColor: '#b91c1c'
       })
-      el.innerHTML = out
+      el.replaceChildren(parseHtmlFragment(out, el.ownerDocument))
     } catch (e) {
       const error = el.ownerDocument.createElement('span')
       error.className = 'math-error'
@@ -222,8 +230,9 @@ function fitWideMath(root) {
  * @param {{bib?: Map<string, object>, isZh?: boolean, resolveImage?: (src: string) => string|null}} opts
  */
 export function renderTemplate(src, opts = {}) {
-  const tpl = (opts.document || document).createElement('template')
-  tpl.innerHTML = renderToHtml(src)
+  const doc = opts.document || document
+  const tpl = doc.createElement('template')
+  tpl.content.append(parseHtmlFragment(renderToHtml(src), doc))
   cleanDocument(tpl.content, opts.resolveImage)
   decorateCitations(tpl.content, opts)
   renderMath(tpl.content)
