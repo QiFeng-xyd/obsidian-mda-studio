@@ -88,12 +88,23 @@ $$e^{i\pi} + 1 = 0$$ {#eq:euler}
 
 ## 安装
 
-1. 从 GitHub Release 下载 `main.js`、`manifest.json` 和 `styles.css`。本地开发时从 `dist/` 取这三个文件。
-2. 把三个文件复制到库的 `.obsidian/plugins/mda-studio/`。不要改文件夹名。
-3. 在 Obsidian 的「设置 → 第三方插件」启用 **Markdown Academic Studio**。在「设置 → 文件与链接」打开「检测所有文件扩展名」，让 `.mda` 在文件树中可见。
-4. 点击左侧栏的「新建 MDA 笔记」，或在命令面板里执行同名命令。也可右键库内文件夹，在该文件夹中新建。命令使用 Obsidian 的新笔记位置设置，不改变普通新笔记的 `.md` 格式。
+### 方式一：通过 BRAT 安装与自动更新（未上架社区商店前推荐）
 
-可以把 [快速上手样例](examples/Quick%20Start.mda)复制进库，在文件树中打开。创建重名笔记时自动加数字，不覆盖原文件。
+1. 在 Obsidian 社区插件市场安装并启用 **BRAT** 插件。
+2. 打开「设置 → BRAT → **Add Beta plugin**」，填入 `QiFeng-xyd/obsidian-mda-studio`（或完整仓库链接），版本保持默认的 **Latest** 并添加。
+3. 在「设置 → 第三方插件」启用 **Markdown Academic Studio**，并在「设置 → 文件与链接」打开「**检测所有文件扩展名**」，让 `.mda` 文件在文件树中可见。
+
+### 方式二：手动下载安装
+
+1. 从 [GitHub Releases](https://github.com/QiFeng-xyd/obsidian-mda-studio/releases) 下载 `main.js`、`manifest.json` 和 `styles.css`（本地构建则从 `dist/` 取这三个文件）。
+2. 把这三个文件复制到库的 `.obsidian/plugins/mda-studio/` 目录（不要改文件夹名）。
+3. 在「设置 → 第三方插件」启用 **Markdown Academic Studio**，并在「设置 → 文件与链接」打开「**检测所有文件扩展名**」。
+
+### 开始使用
+
+点击左侧栏的「新建 MDA 笔记」，或在命令面板里执行同名命令，也可右键库内文件夹在该文件夹中新建。命令使用 Obsidian 的新笔记位置设置，不改变普通新笔记的 `.md` 格式。
+
+可以把 [中文样例](examples/Quick%20Start.mda) 或 [英文论文样例](examples/Academic%20Paper%20(EN).mda)复制进库体验。创建重名笔记时自动追加序号，不覆盖原文件。
 
 ## 写作和保存
 

@@ -88,12 +88,23 @@ Back to @sec:intro, or check @thm:example ^[An inline footnote.].
 
 ## Installation
 
-1. Download `main.js`, `manifest.json`, and `styles.css` from a GitHub Release (or take them from `dist/` after building locally).
-2. Copy those three files into `<your-vault>/.obsidian/plugins/mda-studio/`. Keep the folder name `mda-studio`.
-3. Enable **Markdown Academic Studio** under **Settings -> Community plugins**, and turn on **Detect all file extensions** under **Settings -> Files & links** so `.mda` files appear in the file explorer.
-4. Click **Create MDA note** in the left ribbon, run the command from the command palette, or right-click a folder in the file explorer. This respects Obsidian's default new-note location setting without changing `.md` for regular notes.
+### Option 1: Install via BRAT (Recommended before Community Directory approval)
 
-Copy [examples/Quick Start.mda](examples/Quick%20Start.mda) into your vault to try it immediately. Creating a note with an existing name appends a number instead of overwriting.
+1. Install and enable the **BRAT** plugin from Obsidian Community Plugins.
+2. Open **Settings -> BRAT -> Add Beta plugin** and enter `QiFeng-xyd/obsidian-mda-studio` (or the full GitHub URL), keeping the default **Latest** version.
+3. Enable **Markdown Academic Studio** under **Settings -> Community plugins**, and turn on **Detect all file extensions** under **Settings -> Files & links** so `.mda` files appear in the file explorer.
+
+### Option 2: Manual installation
+
+1. Download `main.js`, `manifest.json`, and `styles.css` from a [GitHub Release](https://github.com/QiFeng-xyd/obsidian-mda-studio/releases) (or take them from `dist/` after building locally).
+2. Copy those three files into `<your-vault>/.obsidian/plugins/mda-studio/`. Keep the folder name `mda-studio`.
+3. Enable **Markdown Academic Studio** under **Settings -> Community plugins**, and turn on **Detect all file extensions** under **Settings -> Files & links**.
+
+### Getting started
+
+Click **Create MDA note** in the left ribbon, run the command from the command palette, or right-click a folder in the file explorer. This respects Obsidian's default new-note location setting without changing `.md` for regular notes.
+
+Copy [examples/Quick Start.mda](examples/Quick%20Start.mda) or [examples/Academic Paper (EN).mda](examples/Academic%20Paper%20(EN).mda) into your vault to try it immediately. Creating a note with an existing name appends a number instead of overwriting.
 
 ## Writing & Saving
 
