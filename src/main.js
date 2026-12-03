@@ -1,3 +1,4 @@
+import * as obsidian from 'obsidian'
 import { Plugin, Notice, Platform, TFolder } from 'obsidian'
 import { promptForMdaFile, createMdaFile } from './new-note.js'
 import { openDialog } from './dialog.js'
@@ -8,6 +9,7 @@ import { ensureWasm, renderToHtml } from './renderer.js'
 import { parseBib } from './bib.js'
 import { scanDocument } from './scan.js'
 import { buildArticleTex, buildBookTex } from './latex.js'
+import { resolveLocale, messages } from './i18n.js'
 
 import wasmBase64 from 'mda:wasm'
 
@@ -36,6 +38,7 @@ export default class MdaStudioPlugin extends Plugin {
     const { drafts, ...settings } = (await this.loadData()) || {}
     this.drafts = Array.isArray(drafts) ? drafts : []
     this.settings = Object.assign({}, DEFAULTS, settings)
+    const t = this.t()
     this.registerView(VIEW_TYPE, (leaf) => new MdaView(leaf, this))
     this.registerExtensions(['mda'], VIEW_TYPE)
     this.addSettingTab(new MdaSettingsTab(this.app, this))
@@ -50,18 +53,18 @@ export default class MdaStudioPlugin extends Plugin {
       const defaults = this.app.fileManager.getNewFileParent(file?.path || '')
       promptForMdaFile(this, event?.currentTarget?.ownerDocument || view?.contentEl.ownerDocument || activeDocument, defaults.path)
     }
-    this.addCommand({ id: 'create-note', name: '新建 MDA 笔记', callback: createNote })
-    this.addRibbonIcon('file-plus', '新建 MDA 笔记', createNote)
+    this.addCommand({ id: 'create-note', name: t.cmdCreateNote, callback: createNote })
+    this.addRibbonIcon('file-plus', t.ribbonNewNote, createNote)
     this.registerEvent(this.app.workspace.on('file-menu', (menu, file) => {
       if (!(file instanceof TFolder)) return
-      menu.addItem((item) => item.setTitle('新建 MDA 笔记').setIcon('file-plus')
+      menu.addItem((item) => item.setTitle(this.t().cmdCreateNote).setIcon('file-plus')
         .onClick((event) => promptForMdaFile(this, event?.target?.ownerDocument || activeDocument, file.path)))
     }))
-    this.addCommand({ id: 'recover-draft', name: '恢复 MDA 草稿', callback: () => this.showDrafts() })
+    this.addCommand({ id: 'recover-draft', name: t.cmdRecoverDraft, callback: () => this.showDrafts() })
 
     this.addCommand({
       id: 'open-in-mda-view',
-      name: '在 mda 视图中打开当前笔记',
+      name: t.cmdOpenInMdaView,
       checkCallback: (checking) => {
         const file = this.app.workspace.getActiveFile()
         if (!file) return false
@@ -72,7 +75,7 @@ export default class MdaStudioPlugin extends Plugin {
 
     this.addCommand({
       id: 'insert-label',
-      name: '补全当前行的标签（{#sec:…} / {#thm:…} / {#eq:…}）',
+      name: t.cmdInsertLabel,
       checkCallback: (checking) => {
         const v = this.activeMdaView()
         if (!v) return false
@@ -83,13 +86,13 @@ export default class MdaStudioPlugin extends Plugin {
 
     this.addCommand({
       id: 'labels-all-headings',
-      name: '给所有缺标签的标题补上 {#sec:…}',
+      name: t.cmdLabelsAllHeadings,
       checkCallback: (checking) => {
         const v = this.activeMdaView()
         if (!v) return false
         if (!checking) {
           const n = v.addLabelsToAllHeadings()
-          if (n) new Notice('已补 ' + n + ' 个标题标签（预填文字已就位，可逐个改成短名）')
+          if (n) new Notice(this.t().addedHeadingLabels(n))
         }
         return true
       }
@@ -97,7 +100,7 @@ export default class MdaStudioPlugin extends Plugin {
 
     this.addCommand({
       id: 'rerender',
-      name: '重新渲染预览',
+      name: t.cmdRerender,
       checkCallback: (checking) => {
         const v = this.activeMdaView()
         if (!v) return false
@@ -108,7 +111,7 @@ export default class MdaStudioPlugin extends Plugin {
 
     this.addCommand({
       id: 'export-pdf',
-      name: '导出 PDF（xelatex）',
+      name: t.cmdExportPdf,
       checkCallback: (checking) => {
         const v = this.activeMdaView()
         if (!v || !Platform.isDesktopApp) return false
@@ -119,7 +122,7 @@ export default class MdaStudioPlugin extends Plugin {
 
     this.addCommand({
       id: 'print-book',
-      name: '打印成册（多篇合并为一本 PDF）',
+      name: t.cmdPrintBook,
       checkCallback: (checking) => {
         const v = this.activeMdaView()
         if (!v || !Platform.isDesktopApp) return false
@@ -130,7 +133,7 @@ export default class MdaStudioPlugin extends Plugin {
 
     this.addCommand({
       id: 'export-html',
-      name: '导出自包含 HTML',
+      name: t.cmdExportHtml,
       checkCallback: (checking) => {
         const v = this.activeMdaView()
         if (!v) return false
@@ -141,7 +144,7 @@ export default class MdaStudioPlugin extends Plugin {
 
     this.addCommand({
       id: 'print-preview',
-      name: '浏览器打印当前预览',
+      name: t.cmdPrintPreview,
       checkCallback: (checking) => {
         const v = this.activeMdaView()
         if (!v) return false
@@ -152,10 +155,26 @@ export default class MdaStudioPlugin extends Plugin {
 
     this.addCommand({
       id: 'run-selftest',
-      name: '运行自检并写出报告',
+      name: t.cmdRunSelfTest,
       callback: () => this.runSelfTest(true)
     })
 
+  }
+
+  locale() {
+    const hostLang = typeof obsidian.getLanguage === 'function' ? obsidian.getLanguage() : ''
+    return resolveLocale(this.settings?.language, hostLang)
+  }
+
+  t() {
+    return messages(this.locale())
+  }
+
+  refreshLocale() {
+    this.refreshDraftStatus()
+    for (const leaf of this.app.workspace.getLeavesOfType?.(VIEW_TYPE) || []) {
+      leaf.view?.refreshLocale?.()
+    }
   }
 
   onunload() {
@@ -180,6 +199,7 @@ export default class MdaStudioPlugin extends Plugin {
   }
 
   async keepDraft(path, text) {
+    const t = this.t()
     const draft = { path, text, when: new Date().toISOString() }
     this.drafts.push(draft)
     this.refreshDraftStatus()
@@ -187,19 +207,20 @@ export default class MdaStudioPlugin extends Plugin {
     catch {
       try {
         await this.recoverDraft(draft)
-        this.refreshDraftStatus('MDA 已将草稿另存为恢复笔记')
+        this.refreshDraftStatus(t.draftSavedNotice)
       } catch {
-        this.refreshDraftStatus('MDA 草稿未写入磁盘，请立即恢复')
+        this.refreshDraftStatus(t.draftUrgentNotice)
       }
     }
   }
 
   async recoverDraft(draft) {
+    const t = this.t()
     const parts = draft.path.split('/')
-    const name = parts.pop().replace(/\.(?:mda|md)$/i, '') + ' (恢复)'
+    const name = parts.pop().replace(/\.(?:mda|md)$/i, '') + t.recoveredSuffix
     const folder = parts.join('/')
     const vault = this.app.vault
-    const file = await createMdaFile(vault, vault.getAbstractFileByPath(folder) instanceof TFolder ? folder : '', name, draft.text)
+    const file = await createMdaFile(vault, vault.getAbstractFileByPath(folder) instanceof TFolder ? folder : '', name, draft.text, t)
     this.drafts = this.drafts.filter((d) => d !== draft)
     await this.saveSettings().catch(() => {})
     this.refreshDraftStatus()
@@ -209,17 +230,18 @@ export default class MdaStudioPlugin extends Plugin {
   refreshDraftStatus(message) {
     if (!this.draftStatus) return
     this.draftStatus.hidden = !message && !this.drafts.length
-    this.draftStatus.firstElementChild.setText(message || ('恢复 MDA 草稿（' + this.drafts.length + '）'))
+    this.draftStatus.firstElementChild.setText(message || this.t().draftStatusText(this.drafts.length))
   }
 
   showDrafts(doc = this.activeMdaView()?.contentEl.ownerDocument || activeDocument) {
+    const t = this.t()
     if (!this.drafts.length) {
       this.refreshDraftStatus()
-      new Notice('没有待恢复的 MDA 草稿')
+      new Notice(t.noDrafts)
       return
     }
-    const { content, close } = this.showDialog(doc, '恢复 MDA 草稿')
-    content.createEl('p', { text: '草稿会另存为新笔记，不覆盖原文件。' })
+    const { content, close } = this.showDialog(doc, t.recoverDraftTitle)
+    content.createEl('p', { text: t.recoverDraftDesc })
     for (const draft of this.drafts) {
       const button = content.createEl('button', { text: draft.path + ' · ' + new Date(draft.when).toLocaleString() })
       button.onclick = async () => {
@@ -229,7 +251,7 @@ export default class MdaStudioPlugin extends Plugin {
           close()
           await this.openInMdaView(file, { focus: true })
         } catch (err) {
-          new Notice('恢复失败：' + err.message)
+          new Notice(t.recoverFailed(err.message))
           button.disabled = false
         }
       }
@@ -259,13 +281,14 @@ export default class MdaStudioPlugin extends Plugin {
   }
 
   confirmLatex(doc) {
+    const t = this.t()
     return new Promise((resolve) => {
-      const { content, close } = this.showDialog(doc, '使用 XeLaTeX 生成 PDF', () => resolve(false))
-      content.createEl('p', { text: '这会运行本机的 XeLaTeX 和文档中的 TeX 公式及宏。请只编译来源可信的笔记。' })
+      const { content, close } = this.showDialog(doc, t.confirmLatexTitle, () => resolve(false))
+      content.createEl('p', { text: t.confirmLatexDesc })
       const row = content.createDiv({ cls: 'mda-modal-buttons' })
-      const cancel = row.createEl('button', { text: '取消' })
+      const cancel = row.createEl('button', { text: t.cancel })
       cancel.onclick = close
-      const run = row.createEl('button', { text: '继续编译', cls: 'mod-cta' })
+      const run = row.createEl('button', { text: t.continueCompile, cls: 'mod-cta' })
       run.onclick = () => { resolve(true); close() }
       cancel.focus()
     })
@@ -274,7 +297,7 @@ export default class MdaStudioPlugin extends Plugin {
   /* ---------------- 平台 / 文件 ---------------- */
 
   nodeRequire(name) {
-    if (typeof require !== 'function') throw new Error('仅桌面端可用')
+    if (typeof require !== 'function') throw new Error(this.t().desktopOnly)
     return require(name)
   }
 
@@ -283,7 +306,7 @@ export default class MdaStudioPlugin extends Plugin {
 
   vaultBasePath() {
     const adapter = this.app.vault.adapter
-    if (!adapter || !adapter.basePath) throw new Error('取不到 vault 路径（仅桌面端可用）')
+    if (!adapter || !adapter.basePath) throw new Error(this.t().vaultPathMissing)
     return adapter.basePath
   }
 
@@ -363,7 +386,8 @@ export default class MdaStudioPlugin extends Plugin {
 
     const json = JSON.stringify(report, null, 2)
     await this.app.vault.adapter.write(this.manifest.dir + '/selftest.json', json)
-    if (notify) new Notice(report.ok ? '自检通过，报告已写入插件目录' : '自检有失败项，见 selftest.json')
+    const t = this.t()
+    if (notify) new Notice(report.ok ? t.selfTestOk : t.selfTestFail)
     return report
   }
 }

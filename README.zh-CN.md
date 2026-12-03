@@ -2,7 +2,11 @@
 
 # Markdown Academic Studio
 
-在 Obsidian 桌面版（1.15.1 或更新）中创建、编辑和预览 `.mda` 学术笔记。兼容常用 Markdown 语法，以极少量的扩展语法提供公式和定理自动编号、交叉引用、BibTeX 文献、离线 HTML 导出，以及一键转为 LaTeX 文档并编译 PDF / 打印的能力。
+[![CI](https://github.com/QiFeng-xyd/obsidian-mda-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/QiFeng-xyd/obsidian-mda-studio/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Obsidian Desktop](https://img.shields.io/badge/Obsidian-Desktop%20%3E%3D1.15.1-7C3AED)
+
+在 Obsidian 桌面版（1.15.1 或更新）中创建、编辑和预览 `.mda` 学术笔记。兼容常用 Markdown 语法，以极少量的扩展语法提供公式和定理自动编号、交叉引用、BibTeX 文献、离线 HTML 导出、中英文界面切换，以及一键转为 LaTeX 文档并编译 PDF / 打印的能力。
 
 ## 为什么选择 `.mda`（解决的核心痛点）
 
@@ -20,12 +24,12 @@
 | 章节与公式编号 | `# 引言 {#sec:intro}`、`$$e^{i\pi}+1=0$$ {#eq:euler}` | 为标题或行间公式附加 `{#前缀:标签}`，自动分配并维护计数器（不加标签的 `$$...$$` 不编号） |
 | 学术与图表环境 | `::: theorem {#thm:main}` ... `:::` | 支持 `theorem`/`thm`、`lemma`/`lem`、`proposition`/`prop`、`corollary`/`cor`、`definition`/`def`、`example`/`ex`、`algorithm`/`algo`、`figure`/`fig` 等 |
 | 文内交叉引用 | `@sec:intro`、`@eq:euler`、`@thm:main` | 按标签自动生成编号链接，编辑时输入 `@` 自动补全，悬停预览、点击跳转；转 LaTeX 时转为 `\cref{...}` |
-| BibTeX 文献引用 | `[@knuth1984]` | 在预览与 HTML 导出中自动编号并生成文末参考文献列表（需在前置信息指定 `.bib` 路径） |
+| BibTeX 文献引用 | `[@knuth1984]` | 在预览、HTML 导出以及 XeLaTeX 单篇/成册 PDF 中自动编号并生成参考文献列表（需在前置信息指定 `.bib` 路径） |
 | 脚注、表题与目录 | `^[脚注]`、紧接表格下一行 `Table: 题注 {#tab:t1}`、`[[toc]]` | 支持行内脚注、带编号的表格题注以及自动目录占位 |
 
 > 常用编辑辅助：输入 `:::` 会提示环境代码片段，输入 `{#` 提示标签前缀，按 `Ctrl/Cmd+Shift+L` 可自动为当前标题、环境或公式补全标签。
 
-一段完整的 `.mda` 笔记示例（也可直接复制 [快速上手样例](examples/Quick%20Start.mda) 进库体验）：
+一段完整的 `.mda` 笔记示例（也可直接复制 [快速上手样例](examples/Quick%20Start.mda)、[英文样例](examples/Academic%20Paper%20(EN).mda) 与 [示例文献库](examples/refs.bib) 进库体验）：
 
 ````markdown
 +++
@@ -50,7 +54,7 @@ $$e^{i\pi} + 1 = 0$$ {#eq:euler}
 回到 @sec:intro，或查看 @thm:example ^[这是一条行内脚注。]。
 ````
 
-> 提示：`.bib` 文献引用、悬停预览与文末参考文献表在实时预览、HTML 导出和浏览器打印中开箱即用；内置的 XeLaTeX 单篇/成册导出主要面向章节、公式、定理环境、表格、插图、脚注与 `\cref` 交叉引用排版。
+> 语言适配：插件「设置 → 界面语言」支持跟随 Obsidian、简体中文与 English 实时切换；实时预览与 XeLaTeX 导出还会根据正文语种自动适配中文（`ctexart` / `ctexbook`、`定理`、`参考文献`）或英文（`article` / `book`、`Theorem`、`References`）排版模板。
 
 ## 安装
 

@@ -2,7 +2,11 @@ English | [简体中文](README.zh-CN.md)
 
 # Markdown Academic Studio
 
-Create, edit, and preview `.mda` (Markdown Academic) notes in Obsidian desktop (`1.15.1` or newer). Built on standard Markdown with only a handful of lightweight extensions, it brings automatic equation and theorem numbering, cross-references, BibTeX citations, self-contained HTML export, and built-in conversion to LaTeX for XeLaTeX PDF compilation and printing.
+[![CI](https://github.com/QiFeng-xyd/obsidian-mda-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/QiFeng-xyd/obsidian-mda-studio/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![Obsidian Desktop](https://img.shields.io/badge/Obsidian-Desktop%20%3E%3D1.15.1-7C3AED)
+
+Create, edit, and preview `.mda` (Markdown Academic) notes in Obsidian desktop (`1.15.1` or newer). Built on standard Markdown with only a handful of lightweight extensions, it brings automatic equation and theorem numbering, cross-references, BibTeX citations, self-contained HTML export, bilingual UI (English / 简体中文), and built-in conversion to LaTeX for XeLaTeX PDF compilation and printing.
 
 ## Why `.mda`?
 
@@ -20,12 +24,12 @@ Standard Markdown (headings, lists, tables, emphasis, code fences, inline `$...$
 | Numbered headings & equations | `# Intro {#sec:intro}`, `$$e^{i\pi}+1=0$$ {#eq:euler}` | Attaches `{#prefix:label}` for automatic numbering (`$$...$$` without a label stays unnumbered) |
 | Theorem & figure environments | `::: theorem {#thm:main}` ... `:::` | Supports `theorem`/`thm`, `lemma`/`lem`, `proposition`/`prop`, `corollary`/`cor`, `definition`/`def`, `example`/`ex`, `algorithm`/`algo`, and `figure`/`fig` |
 | Cross-references | `@sec:intro`, `@eq:euler`, `@thm:main` | Renders numbered links with `@` autocomplete, hover preview, and click-to-jump; exports as `\cref{...}` in LaTeX |
-| BibTeX citations | `[@knuth1984]` | Auto-numbers citations and generates a bibliography section in preview and HTML export (using the configured `.bib` file) |
+| BibTeX citations | `[@knuth1984]` | Auto-numbers citations and generates a bibliography in preview, HTML export, and XeLaTeX PDF/book export (using the configured `.bib` file) |
 | Footnotes, table captions & TOC | `^[footnote]`, `Table: Caption {#tab:t1}` on the line right after a table, `[[toc]]` | Inline footnotes, numbered table captions, and table of contents placeholder |
 
 > Editing helpers: type `:::` for environment snippets, `{#` for label prefixes, or press `Ctrl/Cmd+Shift+L` to insert a label on the current heading, environment, or equation.
 
-Minimal complete `.mda` example (or copy [examples/Quick Start.mda](examples/Quick%20Start.mda) into your vault):
+Minimal complete `.mda` example (or copy [examples/Quick Start.mda](examples/Quick%20Start.mda), [examples/Academic Paper (EN).mda](examples/Academic%20Paper%20(EN).mda), and [examples/refs.bib](examples/refs.bib) into your vault):
 
 ````markdown
 +++
@@ -50,7 +54,7 @@ By @eq:euler, the result follows; see [@knuth1984].
 Back to @sec:intro, or check @thm:example ^[An inline footnote.].
 ````
 
-> Note: `.bib` citations, hover previews, and bibliography lists work out of the box in live preview, HTML export, and browser printing. Built-in XeLaTeX article/book export targets sections, equations, theorem environments, tables, figures, footnotes, and `\cref` cross-references.
+> Language support: **Settings -> Interface language** supports `Auto (follow Obsidian)`, `简体中文`, and `English`. Preview localization and XeLaTeX export automatically adapt between English (`article` / `book`, `Theorem`, `References`) and Chinese (`ctexart` / `ctexbook`, `定理`, `参考文献`) based on note content.
 
 ## Installation
 

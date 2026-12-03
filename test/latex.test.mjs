@@ -127,6 +127,57 @@ test('标签在同名跨章时不冲突', () => {
   assert.notEqual(labels[0], labels[1], '两章的 sec:x 应映射到不同 label')
 })
 
+test('[@key] 引用生成 \\cite 与转义后的 thebibliography，成书合并各章参考文献', () => {
+  const bib = new Map([
+    ['knuth1984', { author: 'Knuth, Donald E. and Lamport, Leslie', title: 'TeX & Friends_1', publisher: 'Addison-Wesley', year: '1984' }],
+    ['unused2025', { author: 'Unused', title: 'Ignored', year: '2025' }]
+  ])
+  const src = ARTICLE + '\n参考 [@knuth1984] 与 [@missing2026]。\n'
+  const r = lib.buildArticleTex(src, { fallbackTitle: 'cite.mda', bib })
+  assert.match(r.tex, /\\cite\{knuth1984\}/)
+  assert.match(r.tex, /\\cite\{missing2026\}/)
+  assert.match(r.tex, /\\begin\{thebibliography\}\{9\}/)
+  assert.match(r.tex, /\\bibitem\{knuth1984\} Knuth, D\. E\. \\& Lamport, L\. TeX \\& Friends\\_1\. Addison-Wesley, 1984\./)
+  assert.doesNotMatch(r.tex, /unused2025/)
+
+  const book = lib.buildBookTex({
+    title: '图论',
+    files: [
+      { name: '01.mda', src: '# 第一章\n\n见 [@knuth1984]。\n', bib },
+      { name: '02.mda', src: '# 第二章\n\n再见 [@knuth1984]。\n', bib }
+    ]
+  })
+  assert.equal((book.tex.match(/\\bibitem\{knuth1984\}/g) || []).length, 1, '成书应去重合并参考文献条目')
+})
+
+test('纯英文笔记自动采用 article / book 与英文环境名', () => {
+  const enDoc = `+++
+title = "Spectral Bounds"
+authors = ["Ada Lovelace"]
++++
+
+# Introduction {#sec:intro}
+
+::: theorem {#thm:main}
+By @sec:intro, we cite [@knuth1984].
+:::
+`
+  const bib = new Map([['knuth1984', { author: 'Knuth, Donald E.', title: 'The TeXbook', publisher: 'Addison-Wesley', year: '1984' }]])
+  const art = lib.buildArticleTex(enDoc, { fallbackTitle: 'bounds.mda', bib })
+  assert.match(art.tex, /\\documentclass\[11pt,a4paper\]\{article\}/)
+  assert.match(art.tex, /\\newtheorem\{theorem\}\{Theorem\}/)
+  assert.match(art.tex, /\\crefname\{equation\}\{Equation\}\{Equation\}/)
+  assert.match(art.tex, /\\bibitem\{knuth1984\}/)
+
+  const book = lib.buildBookTex({
+    title: 'Lecture Notes',
+    files: [{ name: '01-intro.mda', src: enDoc, bib }]
+  })
+  assert.match(book.tex, /\\documentclass\[11pt,oneside\]\{book\}/)
+  assert.match(book.tex, /\\renewcommand\{\\bibname\}\{References\}/)
+  assert.match(book.tex, /Compiled Notes/)
+})
+
 test('真实 xelatex 编译：临时目录出 PDF，vault 不受污染', { timeout: 240000 }, async (context) => {
   const has = (() => {
     try {
@@ -140,7 +191,8 @@ test('真实 xelatex 编译：临时目录出 PDF，vault 不受污染', { timeo
     return
   }
 
-  const { tex, jobname } = lib.buildArticleTex(ARTICLE, { fallbackTitle: 'selftest.mda' })
+  const bib = new Map([['knuth1984', { author: 'Knuth, Donald E.', title: 'The TeXbook & More_1', publisher: 'Addison-Wesley', year: '1984' }]])
+  const { tex, jobname } = lib.buildArticleTex(ARTICLE + '\n引用 [@knuth1984]。\n', { fallbackTitle: 'selftest.mda', bib })
   const { pdf, tmpDir } = await lib.compileTex({ tex, jobname, images: [] })
   try {
     assert.ok(fs.existsSync(pdf), '应生成 PDF')

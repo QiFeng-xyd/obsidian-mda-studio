@@ -17,21 +17,21 @@ const ENV_RE = /:::[A-Za-z]*$/
 
 /** 环境片段：`:::thm {#thm:}` + 空行 + 关闭行，光标停在标签正文 */
 const ENV_TEMPLATES = [
-  ['thm', 'thm', '定理'],
-  ['def', 'def', '定义'],
-  ['cor', 'cor', '推论'],
-  ['prop', 'prop', '命题'],
-  ['lem', 'lem', '引理'],
-  ['ex', 'ex', '例'],
-  ['algo', 'algo', '算法'],
-  ['figure', 'fig', '图']
+  ['thm', 'thm', '定理', 'Theorem'],
+  ['def', 'def', '定义', 'Definition'],
+  ['cor', 'cor', '推论', 'Corollary'],
+  ['prop', 'prop', '命题', 'Proposition'],
+  ['lem', 'lem', '引理', 'Lemma'],
+  ['ex', 'ex', '例', 'Example'],
+  ['algo', 'algo', '算法', 'Algorithm'],
+  ['figure', 'fig', '图', 'Figure']
 ]
 
-function envOptions() {
-  return ENV_TEMPLATES.map(([type, prefix, name]) =>
+function envOptions(locale = 'zh') {
+  return ENV_TEMPLATES.map(([type, prefix, zh, en]) =>
     snippetCompletion(':::' + type + ' {#' + prefix + ':${}}\n\n:::', {
       label: ':::' + type,
-      detail: name,
+      detail: locale === 'en' ? en : zh,
       type: 'keyword'
     })
   )
@@ -86,6 +86,7 @@ export function refItemsFromScan(scan, numberFor) {
  */
 export function mdaCompletions(opts) {
   const getRefItems = (opts && opts.getRefItems) || (() => [])
+  const getLocale = (opts && opts.getLocale) || (() => 'zh')
 
   const refSource = (ctx) => {
     const m = ctx.matchBefore(REF_RE)
@@ -104,7 +105,7 @@ export function mdaCompletions(opts) {
     if (!/^:::[A-Za-z]*$/.test(before)) return null
     // 在环境内部写 `:::` 通常是关闭行，别弹
     if (!ctx.explicit && envDepthAt(ctx.state.doc, ctx.pos) > 0) return null
-    return { from: m.from, options: envOptions(), validFor: /^:::[A-Za-z]*$/ }
+    return { from: m.from, options: envOptions(getLocale()), validFor: /^:::[A-Za-z]*$/ }
   }
 
   const prefixSource = (ctx) => {

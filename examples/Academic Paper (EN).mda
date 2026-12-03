@@ -1,0 +1,37 @@
++++
+title = "Spectral Bounds & Quick Demo"
+authors = ["MDA Studio"]
+date = "2026-12-03"
+
+[macros]
+R = "\\mathbb{R}"
+
+[bibliography]
+path = "refs.bib"
++++
+
+[[toc]]
+
+# Introduction {#sec:intro}
+
+In plain Markdown, writing theorems, numbered equations, and BibTeX citations is awkward. In `.mda`, inline math $x \in \R$ and numbered display equations work seamlessly:
+
+$$e^{i\pi} + 1 = 0$$ {#eq:euler}
+
+::: theorem {#thm:main}
+By @eq:euler and classical results [@knuth1984], every well-structured note exports cleanly to HTML and XeLaTeX PDF.
+:::
+
+# Spectral Inequality {#sec:spectral}
+
+::: lemma {#lem:cheeger}
+Let $G$ be a $d$-regular graph; spectral expansion bounds edge expansion [@alon1986].
+:::
+
+See @sec:intro, @thm:main, and @lem:cheeger ^[Inline footnotes render in preview, HTML, and LaTeX PDF.].
+
+| Metric | Value | Note |
+| :--- | :---: | :--- |
+| Math engine | KaTeX | Offline bundled |
+| PDF backend | XeLaTeX | Optional desktop export |
+Table: Export capabilities {#tab:caps}

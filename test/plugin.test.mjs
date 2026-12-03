@@ -49,7 +49,7 @@ async function install(context, persisted) {
     registerEvent() {}
     addRibbonIcon(icon, title, callback) { this.ribbon = callback }
     addStatusBarItem() {
-      const button = { setText() {} }
+      const button = { text: '', setText(v) { this.text = v } }
       return { addClass() {}, createEl: () => button, firstElementChild: button }
     }
     async loadData() { return settings }
@@ -103,7 +103,7 @@ test('clean install has desktop metadata, commands, and a lazy offline renderer'
 })
 
 test('draft persistence uses the same settings write queue, and recovery never overwrites', async (t) => {
-  const { plugin, settings, files, TFolder } = await install(t, { autoSave: false })
+  const { plugin, settings, files, TFolder } = await install(t, { autoSave: false, language: 'zh' })
   const folder = Object.assign(new TFolder(), { path: 'project' })
   const original = { path: 'project/doc.mda', text: 'unchanged' }
   files.set(folder.path, folder)
@@ -117,6 +117,19 @@ test('draft persistence uses the same settings write queue, and recovery never o
   assert.equal(file.text, 'draft A')
   assert.equal(files.get(original.path).text, 'unchanged')
   assert.deepEqual(settings().drafts.map((draft) => draft.text), ['draft B'])
+})
+
+test('language setting switches plugin strings and updates draft status immediately', async (t) => {
+  const { plugin } = await install(t, { language: 'en' })
+  assert.equal(plugin.locale(), 'en')
+  assert.equal(plugin.t().modeSplit, 'Split')
+  await plugin.keepDraft('doc.mda', 'draft text')
+  assert.equal(plugin.draftStatus.firstElementChild.text, 'Recover MDA drafts (1)')
+  plugin.settings.language = 'zh'
+  plugin.refreshLocale()
+  assert.equal(plugin.locale(), 'zh')
+  assert.equal(plugin.t().modeSplit, '分栏')
+  assert.equal(plugin.draftStatus.firstElementChild.text, '恢复 MDA 草稿（1）')
 })
 
 test('view refuses hidden renders and catches up once in its own document', async (t) => {

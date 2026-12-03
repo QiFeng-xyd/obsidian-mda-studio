@@ -9,12 +9,11 @@ import { parseBib } from './bib.js'
 import { scanDocument, countWords, parseFrontMatter } from './scan.js'
 import { buildArticleTex, referencedImages, compileTex, collectPdf, LatexError } from './latex.js'
 import { mdaCompletions, refItemsFromScan } from './completion.js'
-import { detectBlock, findEquationCloseLine, planLabelInsertion, selectionFor, PREFIX_NAME, PREFIX_ORDER } from './label-actions.js'
+import { detectBlock, findEquationCloseLine, planLabelInsertion, selectionFor, PREFIX_ORDER } from './label-actions.js'
 import { parseAnchorHref, resolveRefTarget, tipPosition, scrollTopFor, normalizeLabelId, buildIdIndex } from './preview-ux.js'
+import { messages } from './i18n.js'
 
 export const VIEW_TYPE = 'mda-academic-view'
-
-const MODE_LABEL = { split: '分栏', editor: '仅编辑', preview: '仅预览' }
 
 export class MdaView extends ItemView {
   constructor(leaf, plugin) {
@@ -39,6 +38,7 @@ export class MdaView extends ItemView {
   getIcon() { return 'file-text' }
   getDisplayText() { return this.file ? this.file.basename : 'mda' }
   getState() { return this.file ? { file: this.file.path } : {} }
+  t() { return this.plugin.t ? this.plugin.t() : messages('en') }
 
   async setState(state, result) {
     await super.setState(state, result)
@@ -54,13 +54,14 @@ export class MdaView extends ItemView {
   /* ---------------- 生命周期 ---------------- */
 
   async onOpen() {
+    const t = this.t()
     const root = this.contentEl
     root.empty()
     root.addClass('mda-root')
     // 工具条
     const bar = root.createDiv({ cls: 'mda-toolbar' })
     this.modeButtons = {}
-    for (const [mode, label] of Object.entries(MODE_LABEL)) {
+    for (const [mode, label] of [['split', t.modeSplit], ['editor', t.modeEditor], ['preview', t.modePreview]]) {
       const b = bar.createEl('button', { cls: 'mda-btn', text: label })
       b.onclick = () => this.setMode(mode)
       this.modeButtons[mode] = b
@@ -72,12 +73,12 @@ export class MdaView extends ItemView {
       b.onclick = fn
       return b
     }
-    this.btnPdf = mk('PDF', '用 xelatex 生成 PDF（桌面端）', () => this.exportPdf())
-    this.btnBook = mk('成册', '把同目录的多篇合并成一本 PDF（桌面端）', () => this.plugin.openBookModal(this))
-    this.btnHtml = mk('HTML', '导出自包含 HTML', () => this.exportHtml())
-    this.btnPrint = mk('打印', '浏览器打印当前预览', () => this.printPreview())
-    this.btnReload = mk('↻', '重新渲染', () => this.renderNow({ force: true }))
-    this.btnOutline = mk('◧', '显示 / 隐藏左侧大纲', () => this.toggleOutline())
+    this.btnPdf = mk(t.btnPdf, t.btnPdfTitle, () => this.exportPdf())
+    this.btnBook = mk(t.btnBook, t.btnBookTitle, () => this.plugin.openBookModal(this))
+    this.btnHtml = mk(t.btnHtml, t.btnHtmlTitle, () => this.exportHtml())
+    this.btnPrint = mk(t.btnPrint, t.btnPrintTitle, () => this.printPreview())
+    this.btnReload = mk('↻', t.btnReloadTitle, () => this.renderNow({ force: true }))
+    this.btnOutline = mk('◧', t.btnOutlineTitle, () => this.toggleOutline())
     this.conflictEl = root.createDiv({ cls: 'mda-conflict' })
     this.conflictEl.hidden = true
 
@@ -87,17 +88,17 @@ export class MdaView extends ItemView {
     this.workspaceEl = body.createDiv({ cls: 'mda-workspace' })
     this.editorPane = this.workspaceEl.createDiv({ cls: 'mda-pane mda-editor-pane' })
     this.editorHost = this.editorPane.createDiv({ cls: 'mda-editor-host' })
-    this.splitterEl = this.workspaceEl.createDiv({ cls: 'mda-splitter', attr: { title: '拖动调整宽度，双击复位' } })
+    this.splitterEl = this.workspaceEl.createDiv({ cls: 'mda-splitter', attr: { title: t.splitterTitle } })
     this.previewScroll = this.workspaceEl.createDiv({ cls: 'mda-pane mda-preview-pane' })
     this.previewEl = this.previewScroll.createEl('article', { cls: 'mdadocument' })
     this.setupPreviewInteractions()
 
     // 状态栏
     const status = root.createDiv({ cls: 'mda-statusbar' })
-    this.statusFile = status.createSpan({ cls: 'mda-status-item', text: '就绪' })
+    this.statusFile = status.createSpan({ cls: 'mda-status-item', text: t.statusReady })
     status.createDiv({ cls: 'mda-spacer' })
-    this.statusCursor = status.createSpan({ cls: 'mda-status-item', text: '行 1, 列 1' })
-    this.statusWords = status.createSpan({ cls: 'mda-status-item', text: '0 字' })
+    this.statusCursor = status.createSpan({ cls: 'mda-status-item', text: t.statusCursor(1, 1) })
+    this.statusWords = status.createSpan({ cls: 'mda-status-item', text: t.statusWords(0) })
     this.statusStats = status.createSpan({ cls: 'mda-status-item', text: '' })
     this.statusSave = status.createSpan({ cls: 'mda-status-item', text: '—' })
 
@@ -141,7 +142,7 @@ export class MdaView extends ItemView {
       if (this.file === file) this.setStatus(file.path)
     }))
     this.registerEvent(this.app.vault.on('delete', (file) => {
-      if (this.file === file) this.setStatus('文件已被删除，未保存修改仍可恢复', true)
+      if (this.file === file) this.setStatus(this.t().fileDeletedStatus, true)
     }))
 
     this.ready = true
@@ -208,19 +209,20 @@ export class MdaView extends ItemView {
       this.previewEl.empty()
       this.previewIdMap = null
       this.scan = null
+      const t = this.t()
       this.editor = createEditor(this.editorHost, {
         doc: content,
-        placeholder: '在这里书写学术文档：$E=mc^2$、@sec:intro、[@knuth1984] ……',
+        placeholder: t.editorPlaceholder,
         onChange: (text) => this.onDocChanged(text),
-        onCursor: (line, col) => { this.statusCursor.setText('行 ' + line + ', 列 ' + col) },
-        extraExtensions: [mdaCompletions({ getRefItems: () => this.buildRefItems() })]
+        onCursor: (line, col) => { this.statusCursor.setText(this.t().statusCursor(line, col)) },
+        extraExtensions: [mdaCompletions({ getRefItems: () => this.buildRefItems(), getLocale: () => this.plugin.locale() })]
       })
       this.setupScrollSync()
       this.setStatus(file.path)
-      this.setSaveState('已保存')
+      this.setSaveState(t.saveSaved)
       await this.renderNow()
     } catch (err) {
-      if (token === this.loadToken && this.ready) this.setStatus('打开失败：' + err.message, true)
+      if (token === this.loadToken && this.ready) this.setStatus(this.t().openFailed(err.message), true)
     }
   }
 
@@ -230,7 +232,7 @@ export class MdaView extends ItemView {
     try { this.editor.setValue(disk) } finally { this.suppress = false }
     session.baseline = disk
     session.text = this.editor.getValue()
-    this.setSaveState('已重新载入')
+    this.setSaveState(this.t().saveReloaded)
     this.setStatus(session.file.path)
     this.scheduleRender()
   }
@@ -239,7 +241,8 @@ export class MdaView extends ItemView {
     if (this.suppress || !this.session) return
     this.session.text = text
     ++this.renderToken
-    this.setSaveState(this.session.dirty ? '未保存' : '已保存')
+    const t = this.t()
+    this.setSaveState(this.session.dirty ? t.saveUnsaved : t.saveSaved)
     this.scheduleRender()
     this.scheduleAutosave()
   }
@@ -264,7 +267,7 @@ export class MdaView extends ItemView {
       try {
         let result = await session.commit()
         while (result.conflict !== undefined && this.session === session) {
-          this.setSaveState('保存冲突')
+          this.setSaveState(this.t().saveConflict)
           if (!opts.manual) return false
           const choice = await this.askConflict()
           if (this.session !== session) return false
@@ -273,8 +276,8 @@ export class MdaView extends ItemView {
             const disk = await this.app.vault.read(session.file)
             if (this.session !== session) return false
             if (session.text !== textBeforeReload) {
-              this.setSaveState('保存冲突')
-              new Notice('重新载入期间又有编辑，已保留。请再次保存以处理冲突。')
+              this.setSaveState(this.t().saveConflict)
+              new Notice(this.t().conflictReloadNotice)
               return false
             }
             this.replaceFromDisk(session, disk)
@@ -284,13 +287,14 @@ export class MdaView extends ItemView {
           result = await session.commit(result.conflict)
         }
         if (this.session !== session) return false
-        this.setSaveState(session.dirty ? '未保存' : '已保存')
-        if (opts.manual && !session.dirty) new Notice('已保存：' + session.file.name)
+        const t = this.t()
+        this.setSaveState(session.dirty ? t.saveUnsaved : t.saveSaved)
+        if (opts.manual && !session.dirty) new Notice(t.savedNotice(session.file.name))
         return !session.dirty
       } catch (err) {
         if (this.session === session) {
-          this.setSaveState('保存失败')
-          if (!opts.silent) new Notice('保存失败：' + err.message)
+          this.setSaveState(this.t().saveFailed)
+          if (!opts.silent) new Notice(this.t().saveFailedNotice(err.message))
         }
         return false
       }
@@ -298,6 +302,7 @@ export class MdaView extends ItemView {
   }
 
   askConflict() {
+    const t = this.t()
     return new Promise((resolve) => {
       const panel = this.conflictEl
       const finish = (value) => {
@@ -309,7 +314,7 @@ export class MdaView extends ItemView {
       }
       panel.createEl('p', {
         attr: { role: 'alert' },
-        text: '文件已在另一视图、其他程序或同步工具中修改。请选择处理方式：'
+        text: t.conflictPrompt
       })
       const row = panel.createDiv({ cls: 'mda-modal-buttons' })
       const add = (label, value) => {
@@ -317,9 +322,9 @@ export class MdaView extends ItemView {
         b.onclick = () => finish(value)
         return b
       }
-      add('覆盖保存（用当前内容）', 'overwrite')
-      add('放弃本地修改并重新载入', 'reload')
-      const cancel = add('取消', null)
+      add(t.conflictOverwrite, 'overwrite')
+      add(t.conflictReload, 'reload')
+      const cancel = add(t.cancel, null)
       this.cancelConflict = () => finish(null)
       panel.hidden = false
       cancel.focus()
@@ -377,12 +382,39 @@ export class MdaView extends ItemView {
   }
 
   makeTemplate(src, file, doc, bib, embed) {
+    const t = this.t()
     return renderTemplate(src, {
       document: doc,
       bib,
       isZh: /[\u4e00-\u9fff]/.test(src),
-      resolveImage: this.imageResolver(file, embed)
+      resolveImage: this.imageResolver(file, embed),
+      missingCiteTip: t.missingCiteTip,
+      imageUnavailable: t.imageUnavailable
     })
+  }
+
+  refreshLocale() {
+    if (!this.ready) return
+    const t = this.t()
+    if (this.modeButtons) {
+      if (this.modeButtons.split) this.modeButtons.split.setText(t.modeSplit)
+      if (this.modeButtons.editor) this.modeButtons.editor.setText(t.modeEditor)
+      if (this.modeButtons.preview) this.modeButtons.preview.setText(t.modePreview)
+    }
+    if (this.btnPdf && !this.busyPdf) { this.btnPdf.setText(t.btnPdf); this.btnPdf.title = t.btnPdfTitle }
+    if (this.btnBook) { this.btnBook.setText(t.btnBook); this.btnBook.title = t.btnBookTitle }
+    if (this.btnHtml) { this.btnHtml.setText(t.btnHtml); this.btnHtml.title = t.btnHtmlTitle }
+    if (this.btnPrint) { this.btnPrint.setText(t.btnPrint); this.btnPrint.title = t.btnPrintTitle }
+    if (this.btnReload) this.btnReload.title = t.btnReloadTitle
+    if (this.btnOutline) this.btnOutline.title = t.btnOutlineTitle
+    if (this.splitterEl) this.splitterEl.title = t.splitterTitle
+    if (this.session) this.setSaveState(this.session.dirty ? t.saveUnsaved : t.saveSaved)
+    else this.setStatus(t.statusReady)
+    if (this.editor) {
+      this.sidebarSource = undefined
+      this.updateSidebar(this.editor.getValue())
+      this.renderLabelGroups()
+    }
   }
 
   async renderNow({ force = false } = {}) {
@@ -411,7 +443,7 @@ export class MdaView extends ItemView {
       this.previewSource = undefined
       this.previewEl.empty()
       const box = this.previewEl.createDiv({ cls: 'mda-render-error' })
-      box.createEl('strong', { text: '渲染出错' })
+      box.createEl('strong', { text: this.t().renderErrorTitle })
       box.createEl('pre', { text: err.message })
     }
   }
@@ -441,9 +473,10 @@ export class MdaView extends ItemView {
   /** 把标签按前缀分组，顺序固定：章节、公式、定理、定义… */
   groupLabels(labels) {
     const map = new Map()
+    const other = this.t().otherPrefix
     for (const l of labels) {
       const i = l.label.indexOf(':')
-      const prefix = i >= 0 ? l.label.slice(0, i) : '其它'
+      const prefix = i >= 0 ? l.label.slice(0, i) : other
       const name = i >= 0 ? l.label.slice(i + 1) : l.label
       if (!map.has(prefix)) map.set(prefix, [])
       map.get(prefix).push({ label: l.label, name, line: l.line })
@@ -456,15 +489,16 @@ export class MdaView extends ItemView {
   renderLabelGroups() {
     const el = this.labelSectionEl
     if (!el || !this.scan) return
+    const t = this.t()
     el.empty()
-    el.createDiv({ cls: 'mda-outline-sep', text: '标签（' + this.scan.labels.length + '）' })
+    el.createDiv({ cls: 'mda-outline-sep', text: t.labelsHeader(this.scan.labels.length) })
 
     for (const [prefix, items] of this.groupLabels(this.scan.labels)) {
       const collapsed = this.collapsedGroups.has(prefix)
       const group = el.createDiv({ cls: 'mda-outline-group' })
       const head = group.createDiv({ cls: 'mda-outline-group-head' })
       head.createSpan({ cls: 'mda-caret', text: collapsed ? '▸' : '▾' })
-      head.createSpan({ cls: 'mda-group-name', text: PREFIX_NAME[prefix] || prefix })
+      head.createSpan({ cls: 'mda-group-name', text: t.prefixNames[prefix] || prefix })
       head.createSpan({ cls: 'mda-group-count', text: String(items.length) })
       head.onclick = () => {
         if (collapsed) this.collapsedGroups.delete(prefix)
@@ -479,12 +513,12 @@ export class MdaView extends ItemView {
         if (num) row.createSpan({ cls: 'mda-label-num', text: num })
         const nameEl = row.createSpan({ cls: 'mda-label-name' })
         if (it.name) this.fillOutlineText(nameEl, it.name)
-        else { nameEl.setText('（未命名）'); row.addClass('is-empty') }
-        row.title = '@' + it.label + ' · 第 ' + it.line + ' 行（点击跳转）'
+        else { nameEl.setText(t.unnamedLabel); row.addClass('is-empty') }
+        row.title = t.labelRowTip(it.label, it.line)
         row.onclick = () => this.editor && this.editor.scrollToLine(it.line)
 
         const add = row.createSpan({ cls: 'mda-label-add', text: '@' })
-        add.title = '插入 @' + it.label
+        add.title = t.insertAtCursorTip(it.label)
         add.onclick = (ev) => {
           ev.stopPropagation()
           if (this.editor) this.editor.insertAtCursor('@' + it.label)
@@ -496,18 +530,19 @@ export class MdaView extends ItemView {
   updateSidebar(src) {
     if (this.sidebarSource === src) return
     this.sidebarSource = src
+    const t = this.t()
     const scan = scanDocument(src)
     this.scan = scan
     this.outlineEl.empty()
     this.labelSectionEl = null
 
     if (!scan.headings.length && !scan.labels.length) {
-      this.outlineEl.createDiv({ cls: 'mda-hint', text: '打开文档后显示章节目录。' })
+      this.outlineEl.createDiv({ cls: 'mda-hint', text: t.outlineEmptyHint })
     } else {
       for (const h of scan.headings) {
         const item = this.outlineEl.createDiv({ cls: 'mda-outline-item lvl-' + h.level })
         this.fillOutlineText(item, h.text)
-        item.title = '第 ' + h.line + ' 行'
+        item.title = t.lineTip(h.line)
         item.onclick = () => this.editor && this.editor.scrollToLine(h.line)
       }
       if (scan.labels.length) {
@@ -516,13 +551,10 @@ export class MdaView extends ItemView {
       }
     }
 
-    this.statusWords.setText(countWords(src).toLocaleString() + ' 字')
+    this.statusWords.setText(t.statusWords(countWords(src)))
     const st = scan.stats
     const unresolved = scan.unresolved
-    this.statusStats.setText(
-      '章节 ' + st.headings + ' · 公式 ' + st.equations + ' · 标签 ' + st.labels +
-      (unresolved ? ' · 悬空 ' + unresolved : '')
-    )
+    this.statusStats.setText(t.statsSummary(st, unresolved))
     this.statusStats.toggleClass('mda-warn', unresolved > 0)
   }
 
@@ -577,7 +609,7 @@ export class MdaView extends ItemView {
     const line = view.state.doc.lineAt(view.state.selection.main.head)
     const block = detectBlock(line.text)
     if (!block) {
-      new Notice('当前行不是标题 / ::: 环境 / 公式行')
+      new Notice(this.t().notLabelableLine)
       return false
     }
 
@@ -632,7 +664,7 @@ export class MdaView extends ItemView {
       changes.push({ from: line.from + plan.insertAt, to: line.from + plan.insertAt, insert: plan.insert })
     }
     if (!changes.length) {
-      new Notice('所有标题都已有标签')
+      new Notice(this.t().allHeadingsLabeled)
       return 0
     }
     view.dispatch({ changes })
@@ -978,17 +1010,19 @@ export class MdaView extends ItemView {
   /* ---------------- 导出 ---------------- */
 
   async exportPdf() {
+    const t = this.t()
     const file = this.file
-    if (!file || !this.editor) { new Notice('请先打开文件'); return }
+    if (!file || !this.editor) { new Notice(t.openFileFirst); return }
     if (this.busyPdf) return
     const src = this.editor.getValue()
     this.busyPdf = true
-    this.btnPdf.setText('编译中…')
+    this.btnPdf.setText(t.compilingBtn)
     this.btnPdf.disabled = true
-    const notice = new Notice('正在用 xelatex 编译 PDF…', 0)
+    const notice = new Notice(t.compilingNotice, 0)
     try {
       if (!await this.plugin.confirmLatex(this.contentEl.ownerDocument)) { notice.hide(); return }
-      const { tex, jobname } = buildArticleTex(src, { fallbackTitle: file.basename })
+      const bib = await this.readBib(src, file)
+      const { tex, jobname } = buildArticleTex(src, { fallbackTitle: file.basename, bib })
       const noteDirAbs = this.absPath(file.parent.path)
       const images = referencedImages(src, noteDirAbs, this.plugin.vaultBasePath())
       const { pdf, tmpDir } = await compileTex({
@@ -998,42 +1032,44 @@ export class MdaView extends ItemView {
       if (this.plugin.settings.pdfOutput === 'temp') {
         notice.hide()
         this.plugin.openPath(pdf)
-        new Notice('已在临时目录生成：' + pdf)
+        new Notice(t.pdfTempGenerated(pdf))
         return
       }
       const target = this.absPath(file.path).replace(/\.(mda|md)$/i, '.pdf')
       this.assertExportPath(target)
       collectPdf(pdf, target, { tmpDir })
       notice.hide()
-      new Notice('已生成：' + this.relPath(target))
+      new Notice(t.pdfGenerated(this.relPath(target)))
       this.openInApp(target)
     } catch (e) {
       notice.hide()
       this.reportLatexError(e)
     } finally {
       this.busyPdf = false
-      this.btnPdf.setText('PDF')
+      this.btnPdf.setText(t.btnPdf)
       this.btnPdf.disabled = false
     }
   }
 
   reportLatexError(e) {
+    const t = this.t()
     if (e instanceof LatexError) {
       const msg = e.detail ? e.message + '\n\n' + e.detail : e.message
-      const { content, close } = this.plugin.showDialog(this.contentEl.ownerDocument, 'PDF 生成失败')
+      const { content, close } = this.plugin.showDialog(this.contentEl.ownerDocument, t.pdfFailedTitle)
       content.createEl('pre', { cls: 'mda-latex-error', text: msg })
       const row = content.createDiv({ cls: 'mda-modal-buttons' })
       if (e.tmpDir) {
-        const b = row.createEl('button', { text: '打开编译目录（看 .log）' })
-        b.onclick = () => { this.plugin.openPath(e.tmpDir); }
+        const b = row.createEl('button', { text: t.openBuildDir })
+        b.onclick = () => { this.plugin.openPath(e.tmpDir) }
       }
-      row.createEl('button', { text: '关闭' }).onclick = close
+      row.createEl('button', { text: t.close }).onclick = close
     } else {
-      new Notice('PDF 生成失败：' + (e && e.message ? e.message : e))
+      new Notice(t.pdfFailedNotice(e && e.message ? e.message : e))
     }
   }
 
   async exportHtml() {
+    const t = this.t()
     const file = this.file
     if (!file || !this.editor) return
     const src = this.editor.getValue()
@@ -1046,14 +1082,15 @@ export class MdaView extends ItemView {
       const target = this.absPath(file.path).replace(/\.(mda|md)$/i, '.html')
       this.assertExportPath(target)
       this.plugin.nodeFs().writeFileSync(target, html, 'utf8')
-      new Notice('已导出：' + this.relPath(target))
+      new Notice(t.htmlExported(this.relPath(target)))
       this.openInApp(target)
     } catch (err) {
-      new Notice('导出失败：' + err.message)
+      new Notice(t.exportFailed(err.message))
     }
   }
 
   async printPreview() {
+    const t = this.t()
     const file = this.file
     if (!file || !this.editor) return
     const src = this.editor.getValue()
@@ -1082,13 +1119,13 @@ export class MdaView extends ItemView {
           win.print()
         } catch (err) {
           cleanup()
-          new Notice('打印失败：' + err.message)
+          new Notice(t.printFailed(err.message))
         }
       }
       iframe.srcdoc = standaloneHtml(file.basename, css + '\n' + printCss, template.innerHTML, /[\u4e00-\u9fff]/.test(src))
       doc.body.appendChild(iframe)
     } catch (err) {
-      new Notice('打印失败：' + err.message)
+      new Notice(t.printFailed(err.message))
     }
   }
 

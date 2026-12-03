@@ -5,7 +5,8 @@ const DOC_CLASS = /^(?:mda[\w-]*|math|display|inline|language-[\w-]+|(?:footnote
 export const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 
 /** Untrusted markup stays inside an inert template until only allowed nodes remain. */
-export function cleanDocument(root, resolveImage) {
+export function cleanDocument(root, resolveImage, opts = {}) {
+  const missingImageText = opts.imageUnavailable || '图片不可用'
   for (const element of root.querySelectorAll('*')) {
     const tag = element.localName
     if (element.namespaceURI !== 'http://www.w3.org/1999/xhtml' || !TAGS.has(tag)) {
@@ -30,7 +31,7 @@ export function cleanDocument(root, resolveImage) {
     }
     if (tag === 'img' && !element.hasAttribute('src')) {
       const alt = element.getAttribute('alt')
-      element.replaceWith(element.ownerDocument.createTextNode(alt ? '[' + alt + ']' : '[图片不可用]'))
+      element.replaceWith(element.ownerDocument.createTextNode(alt ? '[' + alt + ']' : '[' + missingImageText + ']'))
     }
     if (tag === 'a' && element.hasAttribute('href') && !element.getAttribute('href').trim().startsWith('#')) {
       element.setAttribute('target', '_blank')

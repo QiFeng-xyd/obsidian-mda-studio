@@ -12,6 +12,7 @@
  */
 
 import { resolveLocalImage } from './local-assets.js'
+import { formatBibEntry } from './bib.js'
 
 export class LatexError extends Error {
   constructor(message, detail, tmpDir) {
@@ -73,8 +74,33 @@ export function makeLabeler(prefix = '') {
   }
 }
 
-/** 行内语句：公式、粗斜体、交叉引用、脚注、转义。 */
-function inline(s, labelId) {
+function makeCiteTracker() {
+  const keys = []
+  const seen = new Set()
+  return {
+    add(key) {
+      if (!key || seen.has(key)) return
+      seen.add(key)
+      keys.push(key)
+    },
+    keys
+  }
+}
+
+function buildBibliographyTex(citedKeys, bib) {
+  if (!citedKeys.length || !bib || typeof bib.get !== 'function') return ''
+  const listed = citedKeys.filter((k) => bib.has(k))
+  if (!listed.length) return ''
+  const lines = ['\\begin{thebibliography}{' + (listed.length >= 10 ? '99' : '9') + '}']
+  for (const k of listed) {
+    lines.push('\\bibitem{' + k + '} ' + escapeText(formatBibEntry(bib.get(k))))
+  }
+  lines.push('\\end{thebibliography}')
+  return lines.join('\n')
+}
+
+/** 行内语句：公式、粗斜体、交叉引用、文献引用、脚注、转义。 */
+function inline(s, labelId, citeTracker) {
   let out = ''
   let i = 0
   let inMath = false
@@ -100,14 +126,21 @@ function inline(s, labelId) {
     if (!inMath) {
       const rest = s.slice(i)
       let m
-      if ((m = /^\*\*([^*]+)\*\*/.exec(rest))) { out += '\\textbf{' + inline(m[1], labelId) + '}'; i += m[0].length; continue }
-      if ((m = /^\*([^*\s][^*]*)\*/.exec(rest))) { out += '\\emph{' + inline(m[1], labelId) + '}'; i += m[0].length; continue }
+      if ((m = /^\*\*([^*]+)\*\*/.exec(rest))) { out += '\\textbf{' + inline(m[1], labelId, citeTracker) + '}'; i += m[0].length; continue }
+      if ((m = /^\*([^*\s][^*]*)\*/.exec(rest))) { out += '\\emph{' + inline(m[1], labelId, citeTracker) + '}'; i += m[0].length; continue }
+      if ((m = /^\[@([A-Za-z0-9_:.-]+(?:\s*[;,]\s*@?[A-Za-z0-9_:.-]+)*)\]/.exec(rest))) {
+        const keys = m[1].split(/\s*[;,]\s*@?/).filter(Boolean)
+        keys.forEach((k) => citeTracker?.add(k))
+        out += '\\cite{' + keys.join(',') + '}'
+        i += m[0].length
+        continue
+      }
       if ((m = /^@(\w+):([^\s，。、；：）)\]"'"'']+)/.exec(rest))) {
         out += '\\cref{' + labelId(m[1] + ':' + m[2]) + '}'
         i += m[0].length
         continue
       }
-      if ((m = /^\^\[([^\]]*)\]/.exec(rest))) { out += '\\footnote{' + inline(m[1], labelId) + '}'; i += m[0].length; continue }
+      if ((m = /^\^\[([^\]]*)\]/.exec(rest))) { out += '\\footnote{' + inline(m[1], labelId, citeTracker) + '}'; i += m[0].length; continue }
       out += escapeText(c)
       i += 1
       continue
@@ -129,16 +162,16 @@ const ENV_MAP = {
 }
 
 /**
- * 正文转换。`tableFloat` 为真时把带题注的表格做成浮动体（成书用）。
+ * 正文转换。
  */
-export function convertBody(body, labelId) {
+export function convertBody(body, labelId, citeTracker) {
   const lines = body.split('\n')
   const out = []
   const envStack = []
   let para = []
   const flush = () => {
     if (!para.length) return
-    out.push(inline(para.join(''), labelId))
+    out.push(inline(para.join(''), labelId, citeTracker))
     out.push('')
     para = []
   }
@@ -161,11 +194,11 @@ export function convertBody(body, labelId) {
         const cap = buf.filter((l) => l.trim() && !/^!\[/.test(l.trim())).join(' ').trim()
         const im = IMAGE_PATTERN.exec(imgLine.trim())
         const file = im ? imageName(im[1]) : ''
-        if (imgLine && !file) throw new LatexError('PDF 插图仅支持库内的 PNG 和 JPEG。')
+        if (imgLine && !file) throw new LatexError('PDF figures only support in-vault PNG and JPEG images.')
         out.push('\\begin{figure}[htbp]')
         out.push('\\centering')
         if (file) out.push('\\includegraphics[width=0.78\\linewidth,height=0.42\\textheight,keepaspectratio]{' + file + '}')
-        if (cap) out.push('\\caption{' + inline(cap, labelId) + '}')
+        if (cap) out.push('\\caption{' + inline(cap, labelId, citeTracker) + '}')
         if (label) out.push('\\label{' + label + '}')
         out.push('\\end{figure}')
         out.push('')
@@ -173,7 +206,7 @@ export function convertBody(body, labelId) {
       }
       const texEnv = ENV_MAP[type] || 'theorem'
       out.push('\\begin{' + texEnv + '}' + (label ? '\\label{' + label + '}' : ''))
-      if (m[3] && m[3].trim()) { out.push(inline(m[3].trim(), labelId)); out.push('') }
+      if (m[3] && m[3].trim()) { out.push(inline(m[3].trim(), labelId, citeTracker)); out.push('') }
       envStack.push(texEnv)
       continue
     }
@@ -189,7 +222,7 @@ export function convertBody(body, labelId) {
       flush()
       const level = m[1].length
       const cmd = level === 1 ? 'section' : level === 2 ? 'subsection' : level === 3 ? 'subsubsection' : 'paragraph'
-      out.push('\\' + cmd + '{' + inline(m[2], labelId) + '}' + (m[3] ? '\\label{' + labelId(m[3]) + '}' : ''))
+      out.push('\\' + cmd + '{' + inline(m[2], labelId, citeTracker) + '}' + (m[3] ? '\\label{' + labelId(m[3]) + '}' : ''))
       out.push('')
       continue
     }
@@ -245,13 +278,13 @@ export function convertBody(body, labelId) {
       out.push(float ? '\\centering\\small' : '\\small')
       out.push('\\begin{tabular}{' + spec + '}')
       out.push('\\toprule')
-      out.push(header.map((c) => inline(c, labelId)).join(' & ') + ' \\\\')
+      out.push(header.map((c) => inline(c, labelId, citeTracker)).join(' & ') + ' \\\\')
       out.push('\\midrule')
-      for (let r = 2; r < rows.length; r++) out.push(cells(rows[r]).map((c) => inline(c, labelId)).join(' & ') + ' \\\\')
+      for (let r = 2; r < rows.length; r++) out.push(cells(rows[r]).map((c) => inline(c, labelId, citeTracker)).join(' & ') + ' \\\\')
       out.push('\\bottomrule')
       out.push('\\end{tabular}')
       if (float) {
-        out.push('\\caption{' + inline(capText, labelId) + '}')
+        out.push('\\caption{' + inline(capText, labelId, citeTracker) + '}')
         if (capLabel) out.push('\\label{' + labelId(capLabel) + '}')
         out.push('\\end{table}')
       } else {
@@ -276,7 +309,7 @@ export function convertBody(body, labelId) {
       idx--
       const envName = ordered ? 'enumerate' : 'itemize'
       out.push('\\begin{' + envName + '}' + (ordered && startNo > 1 ? '\\setcounter{enumi}{' + (startNo - 1) + '}' : ''))
-      for (const it of items) out.push('\\item ' + inline(it, labelId))
+      for (const it of items) out.push('\\item ' + inline(it, labelId, citeTracker))
       out.push('\\end{' + envName + '}')
       out.push('')
       continue
@@ -287,7 +320,7 @@ export function convertBody(body, labelId) {
       const buf = []
       while (idx < lines.length && /^>\s?/.test(lines[idx])) { buf.push(lines[idx].replace(/^>\s?/, '')); idx++ }
       idx--
-      out.push('\\begin{quote}' + inline(buf.join(' '), labelId) + '\\end{quote}')
+      out.push('\\begin{quote}' + inline(buf.join(' '), labelId, citeTracker) + '\\end{quote}')
       out.push('')
       continue
     }
@@ -331,17 +364,35 @@ export function splitFrontMatter(src) {
 
 /* ---------------- 单篇 ---------------- */
 
+function envLabels(isZh) {
+  return isZh
+    ? {
+        theorem: '定理', definition: '定义', example: '例', algobox: '算法',
+        lemmabox: '引理', corollary: '推论', proposition: '命题',
+        equation: '式', section: '节', figure: '图'
+      }
+    : {
+        theorem: 'Theorem', definition: 'Definition', example: 'Example', algobox: 'Algorithm',
+        lemmabox: 'Lemma', corollary: 'Corollary', proposition: 'Proposition',
+        equation: 'Equation', section: 'Section', figure: 'Figure'
+      }
+}
+
 export function buildArticleTex(src, opts = {}) {
   const path = nodeRequire('path')
   const { meta, body } = splitFrontMatter(src)
+  const isZh = typeof opts.isZh === 'boolean' ? opts.isZh : /[\u4e00-\u9fff]/.test(src)
+  const names = envLabels(isZh)
   const labelId = makeLabeler('')
-  const bodyTex = convertBody(body, labelId)
+  const citeTracker = makeCiteTracker()
+  const bodyTex = convertBody(body, labelId, citeTracker)
+  const bibTex = buildBibliographyTex(citeTracker.keys, opts.bib)
   const title = meta.title || opts.fallbackTitle || 'document'
   const authors = meta.authors.length ? meta.authors.join(' \\quad ') : ''
   const hasToc = (bodyTex.match(/^\\section\{/gm) || []).length >= 2
 
   const preamble = [
-    '\\documentclass[11pt,a4paper,UTF8]{ctexart}',
+    isZh ? '\\documentclass[11pt,a4paper,UTF8]{ctexart}' : '\\documentclass[11pt,a4paper]{article}',
     '\\usepackage{geometry}',
     '\\geometry{margin=2.3cm,top=2.4cm,bottom=2.4cm}',
     '\\usepackage{amsmath,amssymb,amsthm}',
@@ -355,25 +406,25 @@ export function buildArticleTex(src, opts = {}) {
     '\\graphicspath{{./}{./assets/}}',
     ...meta.macros,
     '\\theoremstyle{definition}',
-    '\\newtheorem{theorem}{定理}',
-    '\\newtheorem{definition}{定义}',
-    '\\newtheorem{example}{例}',
-    '\\newtheorem{algobox}{算法}',
-    '\\newtheorem{lemmabox}{引理}',
-    '\\newtheorem{corollary}{推论}',
-    '\\newtheorem{proposition}{命题}',
-    '\\crefname{theorem}{定理}{定理}',
-    '\\crefname{definition}{定义}{定义}',
-    '\\crefname{example}{例}{例}',
-    '\\crefname{algobox}{算法}{算法}',
-    '\\crefname{lemmabox}{引理}{引理}',
-    '\\crefname{corollary}{推论}{推论}',
-    '\\crefname{proposition}{命题}{命题}',
-    '\\crefname{equation}{式}{式}',
-    '\\crefname{section}{节}{节}',
-    '\\crefname{figure}{图}{图}',
+    '\\newtheorem{theorem}{' + names.theorem + '}',
+    '\\newtheorem{definition}{' + names.definition + '}',
+    '\\newtheorem{example}{' + names.example + '}',
+    '\\newtheorem{algobox}{' + names.algobox + '}',
+    '\\newtheorem{lemmabox}{' + names.lemmabox + '}',
+    '\\newtheorem{corollary}{' + names.corollary + '}',
+    '\\newtheorem{proposition}{' + names.proposition + '}',
+    '\\crefname{theorem}{' + names.theorem + '}{' + names.theorem + '}',
+    '\\crefname{definition}{' + names.definition + '}{' + names.definition + '}',
+    '\\crefname{example}{' + names.example + '}{' + names.example + '}',
+    '\\crefname{algobox}{' + names.algobox + '}{' + names.algobox + '}',
+    '\\crefname{lemmabox}{' + names.lemmabox + '}{' + names.lemmabox + '}',
+    '\\crefname{corollary}{' + names.corollary + '}{' + names.corollary + '}',
+    '\\crefname{proposition}{' + names.proposition + '}{' + names.proposition + '}',
+    '\\crefname{equation}{' + names.equation + '}{' + names.equation + '}',
+    '\\crefname{section}{' + names.section + '}{' + names.section + '}',
+    '\\crefname{figure}{' + names.figure + '}{' + names.figure + '}',
     '\\creflabelformat{equation}{#2(#1)#3}',
-    '\\setlength{\\parindent}{2em}',
+    isZh ? '\\setlength{\\parindent}{2em}' : '',
     '\\setlength{\\parskip}{0.35ex}',
     '\\renewcommand{\\arraystretch}{1.15}',
     '\\title{' + inline(title, labelId) + '}',
@@ -387,7 +438,7 @@ export function buildArticleTex(src, opts = {}) {
   ].filter(Boolean).join('\n')
 
   return {
-    tex: preamble + '\n' + bodyTex + '\n\\end{document}\n',
+    tex: preamble + '\n' + bodyTex + (bibTex ? '\n' + bibTex : '') + '\n\\end{document}\n',
     jobname: sanitizeJob(opts.fallbackTitle ? path.basename(opts.fallbackTitle, '.mda') : 'doc'),
     meta
   }
@@ -396,33 +447,45 @@ export function buildArticleTex(src, opts = {}) {
 /* ---------------- 成书 ---------------- */
 
 /**
- * @param {{title: string, subtitle?: string, date?: string, files: {name: string, src: string}[]}} opts
+ * @param {{title: string, subtitle?: string, date?: string, isZh?: boolean, bib?: Map<string, object>, files: {name: string, src: string, bib?: Map<string, object>}[]}} opts
  */
 export function buildBookTex(opts) {
   const path = nodeRequire('path')
+  const isZh = typeof opts.isZh === 'boolean'
+    ? opts.isZh
+    : (opts.files.some((f) => /[\u4e00-\u9fff]/.test(f.src || '') || /[\u4e00-\u9fff]/.test(f.name || '')) || /[\u4e00-\u9fff]/.test(opts.title || ''))
+  const names = envLabels(isZh)
   const chapters = []
   const macroSet = new Set()
+  const citeTracker = makeCiteTracker()
+  const mergedBib = new Map(opts.bib || [])
 
   opts.files.forEach((f, i) => {
+    if (f.bib) {
+      for (const [k, v] of f.bib.entries()) {
+        if (!mergedBib.has(k)) mergedBib.set(k, v)
+      }
+    }
     const labelId = makeLabeler('f' + (i + 1))
     const { meta, body } = splitFrontMatter(f.src)
     ;(meta.macros || []).forEach((mm) => macroSet.add(mm))
     const fallback = path.basename(f.name, '.mda').replace(/^\d+\s*[-.、]\s*/, '')
-    const title = (!meta.title || /^新文档$/.test(meta.title)) ? fallback : meta.title
+    const title = (!meta.title || /^(?:新文档|Untitled)$/i.test(meta.title)) ? fallback : meta.title
     chapters.push({
       title: title.replace(/^\d+\s*[-.、]\s*/, ''),
       subtitle: meta.subtitle || '',
-      tex: convertBody(body, labelId)
+      tex: convertBody(body, labelId, citeTracker)
     })
   })
 
+  const bibTex = buildBibliographyTex(citeTracker.keys, mergedBib)
   const now = new Date()
-  const bookDate = (opts.date || '').trim() || (now.getFullYear() + ' 年 ' + (now.getMonth() + 1) + ' 月')
-  const bookTitle = opts.title || '讲义'
+  const bookDate = (opts.date || '').trim() || (isZh ? (now.getFullYear() + ' 年 ' + (now.getMonth() + 1) + ' 月') : (now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0')))
+  const bookTitle = opts.title || (isZh ? '讲义' : 'Lecture Notes')
   const bookSubtitle = (opts.subtitle || '').trim()
 
   const preamble = [
-    '\\documentclass[11pt,oneside,UTF8]{ctexbook}',
+    isZh ? '\\documentclass[11pt,oneside,UTF8]{ctexbook}' : '\\documentclass[11pt,oneside]{book}',
     '\\usepackage[a4paper,margin=2.4cm,top=2.6cm,bottom=2.6cm]{geometry}',
     '\\usepackage{amsmath,amssymb,amsthm}',
     '\\usepackage{graphicx}',
@@ -438,17 +501,21 @@ export function buildBookTex(opts) {
     '',
     '\\graphicspath{{./}{./assets/}}',
     '',
-    '\\ctexset{',
-    '  chapter = {',
-    '    format = {\\huge\\bfseries\\centering},',
-    '    name = {第,章},',
-    '    number = {\\arabic{chapter}},',
-    '    beforeskip = 4ex plus 1ex minus .2ex,',
-    '    afterskip = 3ex plus .2ex',
-    '  },',
-    '  section = { format = {\\Large\\bfseries} }',
-    '}',
-    '',
+    ...(isZh
+      ? [
+          '\\ctexset{',
+          '  chapter = {',
+          '    format = {\\huge\\bfseries\\centering},',
+          '    name = {第,章},',
+          '    number = {\\arabic{chapter}},',
+          '    beforeskip = 4ex plus 1ex minus .2ex,',
+          '    afterskip = 3ex plus .2ex',
+          '  },',
+          '  section = { format = {\\Large\\bfseries} }',
+          '}',
+          ''
+        ]
+      : ['\\renewcommand{\\bibname}{References}', '']),
     '\\pagestyle{fancy}',
     '\\fancyhf{}',
     '\\fancyhead[L]{\\small\\nouppercase{\\leftmark}}',
@@ -456,24 +523,24 @@ export function buildBookTex(opts) {
     '\\renewcommand{\\headrulewidth}{0.15pt}',
     '',
     '\\theoremstyle{definition}',
-    '\\newtheorem{theorem}{定理}[chapter]',
-    '\\newtheorem{definition}{定义}[chapter]',
-    '\\newtheorem{example}{例}[chapter]',
-    '\\newtheorem{algobox}{算法}[chapter]',
-    '\\newtheorem{lemmabox}{引理}[chapter]',
-    '\\newtheorem{corollary}{推论}[chapter]',
-    '\\newtheorem{proposition}{命题}[chapter]',
+    '\\newtheorem{theorem}{' + names.theorem + '}[chapter]',
+    '\\newtheorem{definition}{' + names.definition + '}[chapter]',
+    '\\newtheorem{example}{' + names.example + '}[chapter]',
+    '\\newtheorem{algobox}{' + names.algobox + '}[chapter]',
+    '\\newtheorem{lemmabox}{' + names.lemmabox + '}[chapter]',
+    '\\newtheorem{corollary}{' + names.corollary + '}[chapter]',
+    '\\newtheorem{proposition}{' + names.proposition + '}[chapter]',
     '\\numberwithin{equation}{chapter}',
-    '\\crefname{theorem}{定理}{定理}',
-    '\\crefname{definition}{定义}{定义}',
-    '\\crefname{example}{例}{例}',
-    '\\crefname{equation}{式}{式}',
-    '\\crefname{section}{节}{节}',
-    '\\crefname{figure}{图}{图}',
-    '\\crefname{algobox}{算法}{算法}',
-    '\\crefname{lemmabox}{引理}{引理}',
-    '\\crefname{corollary}{推论}{推论}',
-    '\\crefname{proposition}{命题}{命题}',
+    '\\crefname{theorem}{' + names.theorem + '}{' + names.theorem + '}',
+    '\\crefname{definition}{' + names.definition + '}{' + names.definition + '}',
+    '\\crefname{example}{' + names.example + '}{' + names.example + '}',
+    '\\crefname{equation}{' + names.equation + '}{' + names.equation + '}',
+    '\\crefname{section}{' + names.section + '}{' + names.section + '}',
+    '\\crefname{figure}{' + names.figure + '}{' + names.figure + '}',
+    '\\crefname{algobox}{' + names.algobox + '}{' + names.algobox + '}',
+    '\\crefname{lemmabox}{' + names.lemmabox + '}{' + names.lemmabox + '}',
+    '\\crefname{corollary}{' + names.corollary + '}{' + names.corollary + '}',
+    '\\crefname{proposition}{' + names.proposition + '}{' + names.proposition + '}',
     '\\creflabelformat{equation}{#2(#1)#3}',
     '',
     '\\tcolorboxenvironment{theorem}{breakable,enhanced,boxrule=0pt,leftrule=3pt,arc=1mm,left=8pt,right=6pt,top=5pt,bottom=5pt,before skip=8pt,after skip=8pt,colback=blue!3!white,colframe=blue!45!black}',
@@ -484,7 +551,7 @@ export function buildBookTex(opts) {
     '\\tcolorboxenvironment{corollary}{breakable,enhanced,boxrule=0pt,leftrule=3pt,arc=1mm,left=8pt,right=6pt,top=5pt,bottom=5pt,before skip=8pt,after skip=8pt,colback=blue!3!white,colframe=blue!45!black}',
     '\\tcolorboxenvironment{proposition}{breakable,enhanced,boxrule=0pt,leftrule=3pt,arc=1mm,left=8pt,right=6pt,top=5pt,bottom=5pt,before skip=8pt,after skip=8pt,colback=blue!3!white,colframe=blue!45!black}',
     '',
-    '\\setlength{\\parindent}{2em}',
+    isZh ? '\\setlength{\\parindent}{2em}' : '',
     '\\setlength{\\parskip}{0.3ex}',
     '\\renewcommand{\\arraystretch}{1.15}',
     ...macroSet,
@@ -510,13 +577,13 @@ export function buildBookTex(opts) {
     '\\vspace{1.0cm}',
     '\\rule{0.55\\linewidth}{0.4pt}',
     '\\vspace{1.0cm}',
-    '{\\large 讲义整理\\quad ' + bookDate + '\\par}',
+    '{\\large ' + (isZh ? '讲义整理' : 'Compiled Notes') + '\\quad ' + bookDate + '\\par}',
     '\\vfill',
     '\\end{titlepage}',
     '\\tableofcontents',
     '\\mainmatter',
     ''
-  ].join('\n')
+  ].filter((x) => x !== null && x !== undefined).join('\n')
 
   const anyLabeler = makeLabeler('f1')
   const bodyTex = chapters.map((ch) => {
@@ -525,7 +592,7 @@ export function buildBookTex(opts) {
     return head + '\n' + sub + '\n' + ch.tex + '\n'
   }).join('\n\\clearpage\n')
 
-  return { tex: preamble + '\n' + bodyTex + '\n\\end{document}\n', chapters: chapters.length }
+  return { tex: preamble + '\n' + bodyTex + (bibTex ? '\n' + bibTex : '') + '\n\\end{document}\n', chapters: chapters.length }
 }
 
 /* ---------------- 编译 ---------------- */

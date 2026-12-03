@@ -150,7 +150,7 @@ function decorateCitations(root, opts) {
     a.textContent = String(num.get(key))
     if (!bib.has(key)) {
       a.classList.add('mda-cite-missing')
-      a.title = '未在参考文献库中找到：' + key
+      a.title = opts.missingCiteTip ? opts.missingCiteTip(key) : '未在参考文献库中找到：' + key
     } else {
       a.title = formatBibEntry(bib.get(key))
     }
@@ -233,7 +233,7 @@ export function renderTemplate(src, opts = {}) {
   const doc = opts.document || document
   const tpl = doc.createElement('template')
   tpl.content.append(parseHtmlFragment(renderToHtml(src), doc))
-  cleanDocument(tpl.content, opts.resolveImage)
+  cleanDocument(tpl.content, opts.resolveImage, { imageUnavailable: opts.imageUnavailable })
   decorateCitations(tpl.content, opts)
   renderMath(tpl.content)
   return tpl
