@@ -8,6 +8,25 @@ English | [简体中文](README.zh-CN.md)
 
 Create, edit, and preview `.mda` (Markdown Academic) notes in Obsidian desktop (`1.15.1` or newer). Built on standard Markdown with only a handful of lightweight extensions, it brings automatic equation and theorem numbering, cross-references, BibTeX citations, self-contained HTML export, bilingual UI (English / 简体中文), and built-in conversion to LaTeX for XeLaTeX PDF compilation and printing.
 
+## Screenshots
+
+| Split Workspace (Outline, Labels & Live Preview) | Compiled XeLaTeX Book PDF (Inner Pages) |
+| --- | --- |
+| ![Split workspace with outline, grouped labels, and live preview](./docs/images/split-workspace.png) | ![Compiled PDF book pages with numbered equations, figures, and theorem boxes](./docs/images/book-pages.png) |
+
+<details>
+<summary>More screenshots: pure Markdown compatibility, figures, BibTeX references, book builder & cover/TOC</summary>
+
+| Feature | Preview |
+| --- | --- |
+| **Pure Markdown compatible** (lists, bold, math, auto-numbered sections) | ![Pure Markdown compatibility](./docs/images/markdown-compatible.png) |
+| **Figures & numbered equations** (`::: figure`, `$$...$$ {#eq:...}`, `::: lemma`) | ![Figures and numbered equations](./docs/images/figures-and-equations.png) |
+| **BibTeX citations & auto bibliography** (`[@key]`) | ![BibTeX citations and references](./docs/images/bibtex-citations.png) |
+| **Compile book modal** (select notes & reorder chapters) | ![Compile book modal](./docs/images/book-modal.png) |
+| **Compiled PDF book cover & table of contents** | ![Compiled book cover and TOC](./docs/images/book-cover-toc.png) |
+
+</details>
+
 ## Why `.mda`?
 
 - **Compared to standard Markdown**: Plain Markdown lacks native theorem/lemma/definition environments, automatic counters for display equations, label-based cross-references, native BibTeX citations, and a clean path to structured LaTeX documents.
@@ -55,6 +74,17 @@ Back to @sec:intro, or check @thm:example ^[An inline footnote.].
 ````
 
 > Language support: **Settings -> Interface language** supports `Auto (follow Obsidian)`, `简体中文`, and `English`. Preview localization and XeLaTeX export automatically adapt between English (`article` / `book`, `Theorem`, `References`) and Chinese (`ctexart` / `ctexbook`, `定理`, `参考文献`) based on note content.
+
+## Shortcuts & Editing Tips
+
+- **`Ctrl+Shift+L` / `Cmd+Shift+L` (Quick label)**: On a heading (`# ...`), environment (`:::thm`), or equation (`$$` / `$$...$$`) line, automatically inserts `{#sec:...}`, `{#thm:...}`, or `{#eq:...}` prefilled from the heading text and selects the name so you can type a shorter alias right away. If the line already has a label, it selects the existing label body for quick editing.
+- **Batch-label all headings**: Run **Add `{#sec:…}` labels to all unlabeled headings** from the command palette to label every unannotated section in one go.
+- **Trigger-based autocomplete**:
+  - Type `@` to list all labels in the current document along with their live rendered numbers (`§ 2.1`, `Eq (5)`, `Theorem 1`).
+  - Type `:::` at the start of a line (outside an environment) to insert `:::type {#prefix:} ... :::` snippets.
+  - Type `{#` to pick from standard label prefixes (`sec:`, `eq:`, `thm:`, `def:`, `cor:`, `prop:`, `lem:`, `ex:`, `fig:`, `tab:`, `algo:`).
+- **Outline & label sidebar**: Click any heading or label to jump to its line; click **`@`** next to a label to insert `@prefix:label` at the cursor; click a group header to collapse or expand that category.
+- **Editor & layout**: `Ctrl+S` / `Cmd+S` saves manually (with conflict prompt if changed externally), `Ctrl+F` / `Cmd+F` opens in-editor find & replace, **double-click the center splitter** to reset the 50/50 split ratio, and hover or click `@ref` links in the preview for popup cards and jump-to-target.
 
 ## Installation
 
