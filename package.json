@@ -4,6 +4,11 @@
   "private": true,
   "type": "module",
   "engines": { "node": ">=22" },
+  "homepage": "https://github.com/QiFeng-xyd/obsidian-mda-studio",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/QiFeng-xyd/obsidian-mda-studio.git"
+  },
   "scripts": {
     "build": "node build.mjs",
     "test": "npm run build && node --test test/*.test.mjs"

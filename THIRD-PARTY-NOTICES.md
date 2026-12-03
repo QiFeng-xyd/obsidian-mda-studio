@@ -1,5 +1,7 @@
 # Third-party notices
 
+The `.mda` (Markdown Academic) language design and core WASM renderer are based on prior open-source work by Joseph R. Quinn ([markdown-academic](https://quinnjr.github.io/markdown-academic/)).
+
 The following runtime code and font assets are redistributed under the MIT license:
 
 | Component | Copyright |
