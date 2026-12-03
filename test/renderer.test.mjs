@@ -92,6 +92,13 @@ test('悬空引用标红而不是静默丢弃', async () => {
   assert.match(html, /mda-cite-missing/, '缺失文献应有标记类')
 })
 
+test('CRLF 换行符（Windows 常见）与 bibliography 前置信息都能正常渲染', async () => {
+  const crlf = SAMPLE.replace('+++\n', '+++\n[bibliography]\npath = "refs.bib"\n').replace(/\r?\n/g, '\r\n')
+  const html = renderer.renderDocument(crlf, { bib: new Map(), isZh: true })
+  assert.match(html, /mdatheorem/, 'CRLF 文档应正常渲染定理环境')
+  assert.ok(!html.includes('??'), 'CRLF 文档交叉引用不应残留 ??')
+})
+
 /**
  * 回归：用户在 Obsidian 里看到"公式重复两遍"。
  * 原因是 KaTeX 的 htmlAndMathml 输出两份，而 Obsidian 只带 MathJax、没有

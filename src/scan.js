@@ -184,9 +184,9 @@ export function parseFrontMatter(src) {
   return out
 }
 
-/** 去掉会让 WASM 版报错的 `[bibliography] path=` 字段（WASM 无文件系统）。 */
+/** 去掉会让 WASM 版报错的 `[bibliography] path=` 字段（WASM 无文件系统），并统一换行符。 */
 export function prepareSource(src) {
-  let s = String(src).replace(/^\uFEFF/, '')
+  let s = String(src).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')
   s = s.replace(/\[bibliography\][\s\S]*?(?=\n\+{3}|\n\[|$)/, '')
   s = s.replace(/^\s*bibliography\s*=\s*"[^"]*"\s*$/m, '')
   return s
